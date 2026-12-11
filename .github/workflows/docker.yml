@@ -248,12 +248,31 @@ jobs:
         working-directory: ${{ runner.temp }}/digests
         env:
           IMAGE: ${{ needs.plan.outputs.ref }}
-        # Unquoted on purpose: both substitutions are meant to split into
-        # separate arguments.
+        # Built up as an array rather than interpolated into one command line:
+        # a tag or a digest must arrive as its own argument, and relying on
+        # word splitting to achieve that is what shellcheck objects to.
         run: |
-          docker buildx imagetools create \
-            $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
-            $(printf "${IMAGE}@sha256:%s " *)
+          args=()
+
+          while IFS= read -r tag; do
+            args+=(-t "$tag")
+          done < <(jq -r '.tags[]' <<< "$DOCKER_METADATA_OUTPUT_JSON")
+
+          # Each file in this directory is named after one architecture's
+          # digest; the build job uploads them with if-no-files-found: error.
+          shopt -s nullglob
+          digests=(*)
+          for digest in "${digests[@]}"; do
+            args+=("${IMAGE}@sha256:${digest}")
+          done
+
+          # Without a source, this would tag an image that is not there.
+          if [ ${#digests[@]} -eq 0 ]; then
+            echo "No digests to merge: every build job must have uploaded one." >&2
+            exit 1
+          fi
+
+          docker buildx imagetools create "${args[@]}"
 
       - name: Read back the manifest list digest
         id: manifest
