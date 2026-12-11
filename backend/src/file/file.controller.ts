@@ -15,6 +15,7 @@ import contentDisposition from "content-disposition";
 import { Response } from "express";
 import { CreateShareGuard } from "src/share/guard/createShare.guard";
 import { ShareOwnerGuard } from "src/share/guard/shareOwner.guard";
+import { ShareService } from "src/share/share.service";
 import { FileService } from "./file.service";
 import { FileSecurityGuard } from "./guard/fileSecurity.guard";
 import * as mime from "mime-types";
@@ -40,7 +41,10 @@ const TYPES_UNSAFE_TO_INLINE = [
 
 @Controller("shares/:shareId/files")
 export class FileController {
-  constructor(private fileService: FileService) {}
+  constructor(
+    private fileService: FileService,
+    private shareService: ShareService,
+  ) {}
 
   @Post()
   @SkipThrottle()
@@ -73,6 +77,9 @@ export class FileController {
     @Res({ passthrough: true }) res: Response,
     @Param("shareId") shareId: string,
   ) {
+    // The archive may not have been built yet - see ShareService.ensureZip.
+    await this.shareService.ensureZip(shareId);
+
     const zipStream = await this.fileService.getZip(shareId);
 
     res.set({

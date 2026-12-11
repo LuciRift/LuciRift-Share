@@ -204,7 +204,14 @@ export class LocalFileService {
         `${SHARE_DIRECTORY}/${shareId}/archive.zip`,
       );
 
-      zipStream.on("error", (err) => {
+      zipStream.on("error", (err: NodeJS.ErrnoException) => {
+        // Defence in depth: the controller prepares the archive first, so
+        // reaching here means it was removed underneath us rather than never
+        // built - which is a 404, not a fault in the server.
+        if (err.code === "ENOENT") {
+          reject(new NotFoundException("Zip not found for this share"));
+          return;
+        }
         reject(new InternalServerErrorException(err));
       });
 

@@ -143,6 +143,47 @@ export class ShareService {
     return shareTuple;
   }
 
+  /**
+   * Returns once a zip for this share exists on disk.
+   *
+   * `complete()` only schedules a zip when a share holds more than one file,
+   * and it schedules it in the background, so there are two windows in which
+   * the archive a client asks for is simply not there: a single-file share,
+   * where it is never built at all, and a large share downloaded before the
+   * background job finished. Both used to surface as a 500 from the read
+   * stream's ENOENT.
+   *
+   * Concurrent callers share one build rather than each starting their own and
+   * writing over each other's output.
+   */
+  private static readonly zipBuilds = new Map<string, Promise<void>>();
+
+  async ensureZip(shareId: string): Promise<void> {
+    // The S3 provider assembles the archive in the response stream; there is
+    // nothing on disk to prepare.
+    if (this.config.get("s3.enabled")) return;
+
+    const archivePath = `${SHARE_DIRECTORY}/${shareId}/archive.zip`;
+    if (fs.existsSync(archivePath)) return;
+
+    const inFlight = ShareService.zipBuilds.get(shareId);
+    if (inFlight) return inFlight;
+
+    const build = this.createZip(shareId)
+      .then(async () => {
+        await this.prisma.share.update({
+          where: { id: shareId },
+          data: { isZipReady: true },
+        });
+      })
+      .finally(() => {
+        ShareService.zipBuilds.delete(shareId);
+      });
+
+    ShareService.zipBuilds.set(shareId, build);
+    return build;
+  }
+
   async createZip(shareId: string) {
     if (this.config.get("s3.enabled")) return;
 
