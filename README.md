@@ -66,6 +66,39 @@ Full installation options and advanced configuration live in the
 > Pages. It needs *Settings → Pages → Build and deployment → Source* set to
 > **GitHub Actions** once, which cannot be done from a workflow.
 
+## 🔁 Continuous integration
+
+| Workflow | What it does |
+| --- | --- |
+| `ci.yml` | Lint, typecheck and build the backend, frontend and docs; replay the migrations and seed against an empty database twice, so an upgrade is proven to be a no-op; `caddy validate` on both Caddyfiles |
+| `system-tests.yml` | The newman API suite |
+| `compose.yml` | Validates both compose files, builds the stack from the checkout, waits on the container healthcheck and runs the smoke test through Caddy |
+| `docker.yml` | Builds the image; on a release pushes `linux/amd64,linux/arm64` to `ghcr.io/lucirift/lucirift-share` with cosign signatures, an SBOM and provenance |
+| `security.yml` | `npm audit` per workspace, Trivy over the checkout and the image, actionlint and zizmor |
+| `codeql.yml` | CodeQL, `security-extended` |
+| `docs.yml` | Builds and deploys the documentation to GitHub Pages |
+| `release.yml` | On a `v*` tag: runs CI, creates the release, then builds and publishes the image |
+
+```bash
+# The smoke test can be run against anything, including a local dev backend.
+./scripts/ci/smoke-test.sh http://localhost:3001
+SMOKE_API_ONLY=1 ./scripts/ci/smoke-test.sh http://localhost:8080
+```
+
+The audit gate covers production dependencies at high severity and above.
+Development findings are reported but do not fail the build: they come from
+`newman`, whose advisories live in `postman-runtime` with no fixed release —
+npm's own remediation is a downgrade — and a permanently red pipeline is one
+nobody reads.
+
+> **One-time repository settings**, which no workflow can set for itself:
+>
+> - *Settings → Pages → Source* → **GitHub Actions**, for `docs.yml`.
+> - *Settings → Actions → General → Workflow permissions* → allow **GitHub
+>   Actions to create and approve pull requests** is not needed, but
+>   `release.yml` does need the default `GITHUB_TOKEN` to be able to create
+>   releases (**Read and write permissions**).
+
 ## 🔒 Security
 
 Please report vulnerabilities privately — see [SECURITY.md](./SECURITY.md).
