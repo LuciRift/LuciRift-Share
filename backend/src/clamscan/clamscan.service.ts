@@ -40,9 +40,14 @@ export class ClamScanService {
 
     const infectedFiles = [];
 
+    // Partial uploads are named `<id>.tmp-chunk` and have no row in the
+    // file table yet. They used to be scanned too, and the metadata lookup
+    // below then dereferenced null and threw. `checkAndRemove` is invoked as
+    // `void checkAndRemove(...)`, so that TypeError killed the malware scan
+    // for the whole share without anything being reported.
     const files = fs
       .readdirSync(`${SHARE_DIRECTORY}/${shareId}`)
-      .filter((file) => file != "archive.zip");
+      .filter((file) => file != "archive.zip" && !file.endsWith(".tmp-chunk"));
 
     for (const fileId of files) {
       const { isInfected } = await clamScan
@@ -52,12 +57,12 @@ export class ClamScanService {
           return { isInfected: false };
         });
 
-      const fileName = (
-        await this.prisma.file.findUnique({ where: { id: fileId } })
-      ).name;
-
       if (isInfected) {
-        infectedFiles.push({ id: fileId, name: fileName });
+        const fileMetaData = await this.prisma.file.findFirst({
+          where: { id: fileId, shareId },
+        });
+
+        infectedFiles.push({ id: fileId, name: fileMetaData?.name ?? fileId });
       }
     }
 

@@ -193,6 +193,13 @@ export class AuthController {
 
     const isSecure = this.config.get("general.secureCookies");
     response.cookie("access_token", "", {
+      httpOnly: true,
+      sameSite: "lax",
+      maxAge: -1,
+      secure: isSecure,
+    });
+    response.cookie("session_expires_at", "", {
+      sameSite: "lax",
       maxAge: -1,
       secure: isSecure,
     });

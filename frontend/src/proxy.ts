@@ -2,16 +2,74 @@ import { jwtDecode } from "jwt-decode";
 import { NextRequest, NextResponse } from "next/server";
 import configService from "./services/config.service";
 
-// This middleware redirects based on different conditions:
+// This proxy redirects based on different conditions:
 // - Authentication state
 // - Setup status
 // - Admin privileges
+//
+// Renamed from `middleware.ts`: Next 16 deprecated that file convention and
+// drops it in Next 17.
 
 export const config = {
   matcher: "/((?!api|static|.*\\..*|_next).*)",
 };
 
-export async function middleware(request: NextRequest) {
+const API_URL = process.env.API_URL || "http://localhost:8080";
+
+/**
+ * The backend config, cached briefly in process.
+ *
+ * This runs on every navigation that matches above, and used to fetch
+ * `/api/configs` each time - so a single page view with a few client-side
+ * transitions turned into a burst of backend round-trips, and the whole site
+ * stopped working the moment that one request failed.
+ *
+ * The TTL is deliberately short so an admin's config change still shows up
+ * almost immediately. A stale entry is preferred over an error when the
+ * backend is briefly unreachable.
+ */
+const CONFIG_TTL_MS = 5_000;
+let cachedConfig: { value: unknown[]; fetchedAt: number } | null = null;
+let inFlight: Promise<unknown[]> | null = null;
+
+async function getAppConfig(): Promise<unknown[]> {
+  const now = Date.now();
+
+  if (cachedConfig && now - cachedConfig.fetchedAt < CONFIG_TTL_MS) {
+    return cachedConfig.value;
+  }
+
+  // Collapse concurrent misses into one request rather than stampeding the
+  // backend when several navigations land at once.
+  if (!inFlight) {
+    inFlight = (async () => {
+      const response = await fetch(`${API_URL}/api/configs`, {
+        cache: "no-store",
+      });
+
+      if (!response.ok) {
+        throw new Error(
+          `GET /api/configs responded ${response.status} ${response.statusText}`,
+        );
+      }
+
+      const value = (await response.json()) as unknown[];
+      cachedConfig = { value, fetchedAt: Date.now() };
+      return value;
+    })().finally(() => {
+      inFlight = null;
+    });
+  }
+
+  try {
+    return await inFlight;
+  } catch (error) {
+    if (cachedConfig) return cachedConfig.value;
+    throw error;
+  }
+}
+
+export async function proxy(request: NextRequest) {
   const routes = {
     unauthenticated: new Routes(["/auth/*", "/"]),
     public: new Routes([
@@ -27,12 +85,10 @@ export async function middleware(request: NextRequest) {
     disabled: new Routes([]),
   };
 
-  // Get config from backend
-  const apiUrl = process.env.API_URL || "http://localhost:8080";
-  const config = await (await fetch(`${apiUrl}/api/configs`)).json();
+  const appConfig = await getAppConfig();
 
   const getConfig = (key: string) => {
-    return configService.get(key, config);
+    return configService.get(key, appConfig as never);
   };
 
   const route = request.nextUrl.pathname;
@@ -132,7 +188,7 @@ export async function middleware(request: NextRequest) {
 
 // Helper class to check if a route matches a list of routes
 class Routes {
-  // eslint-disable-next-line no-unused-vars
+   
   constructor(public routes: string[]) {}
 
   contains(_route: string) {

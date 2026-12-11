@@ -1,5 +1,4 @@
 import { getCookie } from "cookies-next";
-import * as jose from "jose";
 import api from "./api.service";
 
 const signIn = async (emailOrUsername: string, password: string) => {
@@ -38,16 +37,27 @@ const signOut = async () => {
 
 const refreshAccessToken = async () => {
   try {
-    const accessToken = getCookie("access_token") as string;
+    const expiresAt = getCookie("session_expires_at");
 
-    // If the access token expires in less than 2 minutes refresh it
-    if (
-      accessToken &&
-      (jose.decodeJwt(accessToken).exp ?? 0) * 1000 < Date.now() + 2 * 60 * 1000
-    ) {
+    // `access_token` is httpOnly, so the expiry is published as its own
+    // non-sensitive cookie rather than decoded from the token here. Keeping
+    // the token readable from JavaScript meant any XSS on the origin could
+    // lift a live session.
+    if (expiresAt === undefined) {
+      // Upgrading from a release that kept the expiry inside a readable
+      // `access_token`: refresh once so the new cookie is issued and the
+      // session survives.
+      if (getCookie("access_token")) await api.post("/auth/token");
+      return;
+    }
+
+    // Refresh once the token has less than two minutes left.
+    const expiresAtMs = Number(expiresAt);
+
+    if (expiresAtMs && expiresAtMs < Date.now() + 2 * 60 * 1000) {
       await api.post("/auth/token");
     }
-  } catch (e) {
+  } catch {
     console.info("Refresh token invalid or expired");
   }
 };

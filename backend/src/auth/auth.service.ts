@@ -11,6 +11,7 @@ import { JwtService } from "@nestjs/jwt";
 import { User } from "@prisma/client";
 import { PrismaClientKnownRequestError } from "@prisma/client/runtime/library";
 import * as argon from "argon2";
+import * as crypto from "crypto";
 import { Request, Response } from "express";
 import moment from "moment";
 import { ConfigService } from "src/config/config.service";
@@ -58,14 +59,17 @@ export class AuthService {
       this.logger.log(`User ${user.email} signed up from IP ${ip}`);
       return { accessToken, refreshToken, user };
     } catch (e) {
-      if (e instanceof PrismaClientKnownRequestError) {
-        if (e.code == "P2002") {
-          const duplicatedField: string = e.meta.target[0];
-          throw new BadRequestException(
-            `A user with this ${duplicatedField} already exists`,
-          );
-        }
+      if (e instanceof PrismaClientKnownRequestError && e.code == "P2002") {
+        const duplicatedField: string = e.meta.target[0];
+        throw new BadRequestException(
+          `A user with this ${duplicatedField} already exists`,
+        );
       }
+
+      // Rethrow anything else. These blocks used to fall through and return
+      // undefined, so a genuine database failure surfaced as a confusing
+      // downstream TypeError instead of an error naming its cause.
+      throw e;
     }
   }
 
@@ -81,11 +85,18 @@ export class AuthService {
         },
       });
 
-      if (user?.password && (await argon.verify(user.password, dto.password))) {
-        this.logger.log(
-          `Successful password login for user ${user.email} from IP ${ip}`,
-        );
-        return this.generateToken(user);
+      if (user?.password) {
+        if (await argon.verify(user.password, dto.password)) {
+          this.logger.log(
+            `Successful password login for user ${user.email} from IP ${ip}`,
+          );
+          return this.generateToken(user);
+        }
+      } else {
+        // Spend the same work as a real verification would. Skipping it when
+        // no account matched made the response measurably faster for unknown
+        // addresses, which is a usable account-enumeration oracle.
+        await this.verifyAgainstDummyHash(dto.password);
       }
     }
 
@@ -147,12 +158,14 @@ export class AuthService {
     if (!user) return;
 
     if (user.ldapDN) {
+      // Returns quietly, like the unknown-address path above. Throwing a
+      // distinct 400 here told an unauthenticated caller both that the
+      // address existed and that it was LDAP-backed, while an address that
+      // did not exist got a 202.
       this.logger.log(
-        `Failed password reset request for user ${email} because it is an LDAP user`,
+        `Ignoring password reset request for LDAP user ${email}`,
       );
-      throw new BadRequestException(
-        "This account can't reset its password here. Please contact your administrator.",
-      );
+      return;
     }
 
     // Delete old reset password token
@@ -176,8 +189,13 @@ export class AuthService {
     if (this.config.get("oauth.disablePassword"))
       throw new ForbiddenException("Password sign in is disabled");
 
+    // `expiresAt` is part of the lookup. Nothing checked it before, and the
+    // only thing removing stale rows is an hourly cron, so a leaked token
+    // stayed usable for up to an hour past the expiry it was issued with.
     const user = await this.prisma.user.findFirst({
-      where: { resetPasswordToken: { token } },
+      where: {
+        resetPasswordToken: { token, expiresAt: { gt: new Date() } },
+      },
     });
 
     if (!user) throw new BadRequestException("Token invalid or expired");
@@ -338,12 +356,34 @@ export class AuthService {
     accessToken?: string,
   ) {
     const isSecure = this.config.get("general.secureCookies");
-    if (accessToken)
+    if (accessToken) {
+      const maxAge = 1000 * 60 * 60 * 24 * 30 * 3; // 3 months
+
+      // httpOnly: the access token is a bearer credential, and leaving it
+      // readable from JavaScript meant any XSS anywhere on the origin could
+      // lift a live session. Nothing on the client needs the token itself -
+      // the only reader was the refresh timer, which needs the expiry.
       response.cookie("access_token", accessToken, {
+        httpOnly: true,
         sameSite: "lax",
         secure: isSecure,
-        maxAge: 1000 * 60 * 60 * 24 * 30 * 3, // 3 months
+        maxAge,
       });
+
+      // The expiry alone, readable by the client so it can decide when to
+      // refresh. This discloses nothing: it is a timestamp, not a credential.
+      const expiresAt = this.jwtService.decode(accessToken)?.exp;
+      response.cookie(
+        "session_expires_at",
+        String(expiresAt ? expiresAt * 1000 : Date.now() + maxAge),
+        {
+          httpOnly: false,
+          sameSite: "lax",
+          secure: isSecure,
+          maxAge,
+        },
+      );
+    }
     if (refreshToken) {
       const now = moment();
       const sessionDuration = this.config.get("general.sessionDuration");
@@ -380,9 +420,40 @@ export class AuthService {
 
   async verifyPassword(user: User, password: string) {
     if (!user.password && this.config.get("ldap.enabled")) {
-      return !!this.ldapService.authenticateUser(user.username, password);
+      // Awaited. `!!this.ldapService.authenticateUser(...)` coerced a Promise,
+      // which is always truthy, so this branch accepted any password at all
+      // for an LDAP-backed account with no local password hash.
+      return !!(await this.ldapService.authenticateUser(
+        user.username,
+        password,
+      ));
     }
 
+    if (!user.password) return false;
+
     return argon.verify(user.password, password);
+  }
+
+  /**
+   * Verifies the supplied password against a throwaway hash.
+   *
+   * Used to keep the cost of a failed sign-in the same whether or not the
+   * account exists. The hash is of a random value, so this can never succeed;
+   * only the time it takes matters.
+   */
+  private dummyPasswordHash: Promise<string> | null = null;
+
+  private async verifyAgainstDummyHash(password: string) {
+    if (!this.dummyPasswordHash) {
+      this.dummyPasswordHash = argon.hash(
+        crypto.randomBytes(32).toString("hex"),
+      );
+    }
+
+    try {
+      await argon.verify(await this.dummyPasswordHash, password ?? "");
+    } catch {
+      // Expected: there is nothing to match.
+    }
   }
 }

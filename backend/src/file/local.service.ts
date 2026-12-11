@@ -148,8 +148,13 @@ export class LocalFileService {
   }
 
   async get(shareId: string, fileId: string) {
-    const fileMetaData = await this.prisma.file.findUnique({
-      where: { id: fileId },
+    // Scoped to the share. This used to look the file up by `fileId` alone,
+    // and file.controller.ts puts the result straight into Content-Disposition
+    // and Content-Length - so a visitor authorised for one share could read
+    // the filename and exact size of a file in any other share by quoting its
+    // id, even though the byte stream itself then failed.
+    const fileMetaData = await this.prisma.file.findFirst({
+      where: { id: fileId, shareId },
     });
 
     if (!fileMetaData) throw new NotFoundException("File not found");
@@ -171,8 +176,8 @@ export class LocalFileService {
   }
 
   async remove(shareId: string, fileId: string) {
-    const fileMetaData = await this.prisma.file.findUnique({
-      where: { id: fileId },
+    const fileMetaData = await this.prisma.file.findFirst({
+      where: { id: fileId, shareId },
     });
 
     if (!fileMetaData) throw new NotFoundException("File not found");

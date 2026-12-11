@@ -51,14 +51,17 @@ export class UserSevice {
         },
       });
     } catch (e) {
-      if (e instanceof PrismaClientKnownRequestError) {
-        if (e.code == "P2002") {
-          const duplicatedField: string = e.meta.target[0];
-          throw new BadRequestException(
-            `A user with this ${duplicatedField} already exists`,
-          );
-        }
+      if (e instanceof PrismaClientKnownRequestError && e.code == "P2002") {
+        const duplicatedField: string = e.meta.target[0];
+        throw new BadRequestException(
+          `A user with this ${duplicatedField} already exists`,
+        );
       }
+
+      // Rethrow anything else. These blocks used to fall through and return
+      // undefined, so a genuine database failure surfaced as a confusing
+      // downstream TypeError instead of an error naming its cause.
+      throw e;
     }
   }
 
@@ -71,14 +74,17 @@ export class UserSevice {
         data: { ...user, password: hash },
       });
     } catch (e) {
-      if (e instanceof PrismaClientKnownRequestError) {
-        if (e.code == "P2002") {
-          const duplicatedField: string = e.meta.target[0];
-          throw new BadRequestException(
-            `A user with this ${duplicatedField} already exists`,
-          );
-        }
+      if (e instanceof PrismaClientKnownRequestError && e.code == "P2002") {
+        const duplicatedField: string = e.meta.target[0];
+        throw new BadRequestException(
+          `A user with this ${duplicatedField} already exists`,
+        );
       }
+
+      // Rethrow anything else. These blocks used to fall through and return
+      // undefined, so a genuine database failure surfaced as a confusing
+      // downstream TypeError instead of an error naming its cause.
+      throw e;
     }
   }
 
@@ -215,14 +221,17 @@ export class UserSevice {
 
       return user;
     } catch (e) {
-      if (e instanceof PrismaClientKnownRequestError) {
-        if (e.code == "P2002") {
-          const duplicatedField: string = e.meta.target[0];
-          throw new BadRequestException(
-            `A user with this ${duplicatedField} already exists`,
-          );
-        }
+      if (e instanceof PrismaClientKnownRequestError && e.code == "P2002") {
+        const duplicatedField: string = e.meta.target[0];
+        throw new BadRequestException(
+          `A user with this ${duplicatedField} already exists`,
+        );
       }
+
+      // Rethrow anything else. These blocks used to fall through and return
+      // undefined, so a genuine database failure surfaced as a confusing
+      // downstream TypeError instead of an error naming its cause.
+      throw e;
     }
   }
 }

@@ -115,7 +115,7 @@ export class ShareController {
   @Throttle({
     default: {
       limit: 10,
-      ttl: 60,
+      ttl: 60_000, // milliseconds; was `60`, i.e. 10 requests per 60ms
     },
   })
   @Get("isShareIdAvailable/:id")
@@ -127,7 +127,9 @@ export class ShareController {
   @Throttle({
     default: {
       limit: 20,
-      ttl: 5 * 60,
+      // Milliseconds. Was `5 * 60` - 20 attempts per 300ms - which left share
+      // passwords open to brute-forcing by anyone holding the share link.
+      ttl: 5 * 60 * 1000,
     },
   })
   @UseGuards(ShareTokenSecurity)

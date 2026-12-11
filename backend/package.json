@@ -5,7 +5,7 @@
     "build": "nest build",
     "dev": "cross-env NODE_ENV=development nest start --watch",
     "prod": "node scripts/rename-legacy-database.js && prisma migrate deploy && prisma db seed && node dist/src/main",
-    "lint": "eslint 'src/**/*.ts'",
+    "lint": "eslint .",
     "format": "prettier --end-of-line=auto --write 'src/**/*.ts'",
     "test:system": "prisma migrate reset -f && nest start & wait-on http://localhost:8080/api/configs && newman run ./test/newman-system-tests.json",
     "db:rename-legacy": "node scripts/rename-legacy-database.js"
@@ -56,6 +56,7 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@nestjs/cli": "^11.0.24",
     "@nestjs/schematics": "^11.1.0",
     "@nestjs/testing": "^11.2.12",
@@ -70,12 +71,11 @@
     "@types/passport-jwt": "^4.0.2",
     "@types/qrcode-svg": "^1.1.5",
     "@types/supertest": "^7.2.1",
-    "@typescript-eslint/eslint-plugin": "^8.75.0",
-    "@typescript-eslint/parser": "^8.75.0",
     "cross-env": "^10.1.0",
-    "eslint": "^9.39.5",
+    "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-prettier": "^5.5.7",
+    "globals": "^17.15.0",
     "newman": "^6.2.3",
     "prettier": "^3.10.2",
     "prisma": "^6.19.3",
@@ -83,6 +83,7 @@
     "ts-loader": "^9.6.2",
     "tsconfig-paths": "4.2.0",
     "typescript": "^5.9.3",
+    "typescript-eslint": "^8.75.0",
     "wait-on": "^9.5.1"
   },
   "description": "LuciRift Fileshare backend (NestJS).",

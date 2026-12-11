@@ -15,33 +15,48 @@ export const CLAMAV_PORT = parseInt(process.env.CLAMAV_PORT) || 3310;
 /**
  * How far to trust `X-Forwarded-For` when deriving `req.ip`.
  *
- * `req.ip` drives the rate limiter and the sign-in audit log, so trusting the
- * header unconditionally - which this app used to do - let any client spoof
- * its own address and walk straight past both.
+ * `req.ip` is what the rate limiter buckets on and what the sign-in audit log
+ * records, so trusting the header unconditionally - which this app used to do
+ * with a flat `app.set("trust proxy", true)`, ignoring the documented
+ * TRUST_PROXY variable entirely - let any client claim any address and walk
+ * past both.
  *
- * Caddy is bundled in the image and reaches the backend over the loopback
- * interface, so "loopback" is the correct default: it credits the hop Caddy
- * added while ignoring anything a remote client sent. A direct client is not
- * on loopback, so its real address is used.
+ * Express is given a HOP COUNT rather than a list of trusted addresses. That
+ * distinction matters: with a list such as "loopback", Express treats loopback
+ * addresses appearing *inside* the header as trusted too and keeps walking
+ * leftwards, so a client that sends `X-Forwarded-For: 203.0.113.9` still wins
+ * once Caddy appends `127.0.0.1` behind it. A count of 1 takes exactly the
+ * entry the nearest proxy appended, which a client cannot influence.
  *
- * Set `TRUST_PROXY=true` when another reverse proxy sits in front of the
- * container, which widens this to the private address ranges. Operators who
- * need something exact can set a comma-separated list of addresses or CIDRs
- * (e.g. `TRUST_PROXY=10.0.0.0/8`) or a hop count (`TRUST_PROXY=2`), both of
- * which are passed through to Express verbatim.
+ * Defaults:
+ *   - Caddy ships inside this image and reaches the backend over loopback,
+ *     adding one hop - unless CADDY_DISABLED=true.
+ *   - TRUST_PROXY=true means another reverse proxy sits in front of Caddy,
+ *     which adds one more.
+ *
+ * Operators with a longer chain can set TRUST_PROXY to an explicit hop count
+ * (`TRUST_PROXY=3`), and anyone who really does want address-based trust can
+ * pass a comma-separated list of addresses or CIDRs, which is handed to
+ * Express verbatim.
  */
-function resolveTrustProxy(): boolean | number | string {
+function resolveTrustProxy(): number | string {
   const raw = (process.env.TRUST_PROXY || "").trim();
+  const isBoolean = /^(true|false)$/i.test(raw);
 
-  if (raw === "" || raw.toLowerCase() === "false") return "loopback";
-  if (raw.toLowerCase() === "true") {
-    return "loopback, linklocal, uniquelocal";
+  if (raw !== "" && !isBoolean) {
+    const hops = Number(raw);
+    if (Number.isInteger(hops) && hops >= 0) return hops;
+
+    // An address or CIDR list. Trusting specific addresses is weaker than
+    // counting hops, for the reason described above, but it is what some
+    // topologies need.
+    return raw;
   }
 
-  const hops = Number(raw);
-  if (Number.isInteger(hops) && hops >= 0) return hops;
+  const caddyHops = process.env.CADDY_DISABLED === "true" ? 0 : 1;
+  const externalProxyHops = raw.toLowerCase() === "true" ? 1 : 0;
 
-  return raw;
+  return caddyHops + externalProxyHops;
 }
 
 export const TRUST_PROXY = resolveTrustProxy();

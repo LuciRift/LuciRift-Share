@@ -16,7 +16,7 @@ import { GetServerSidePropsContext } from "next";
 import type { AppProps } from "next/app";
 import Head from "next/head";
 import { useRouter } from "next/router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { IntlProvider } from "react-intl";
 import {
   HydrationBoundary,
@@ -105,16 +105,22 @@ function App({ Component, pageProps }: AppProps) {
     });
   };
 
-  const language = useRef(pageProps.language);
-  moment.locale(language.current);
+  // Read straight from pageProps. This was `useRef(pageProps.language)`,
+  // which captures only the value from the first render - so after a
+  // client-side navigation that carried a different language, the ref still
+  // held the old one and both `moment` and `IntlProvider` kept the stale
+  // locale. A ref also does not trigger a re-render, so listing
+  // `language.current` as a useMemo dependency never recomputed anything.
+  const language = pageProps.language;
+  moment.locale(language);
 
   // fall back to english if key does not exist
   const i18nMessages = useMemo(
     () => ({
       ...i18nUtil.getLocaleByCode(LOCALES.ENGLISH.code)?.messages,
-      ...i18nUtil.getLocaleByCode(language.current)?.messages,
+      ...i18nUtil.getLocaleByCode(language)?.messages,
     }),
-    [language.current],
+    [language],
   );
 
   return (
@@ -129,7 +135,7 @@ function App({ Component, pageProps }: AppProps) {
         <HydrationBoundary state={pageProps.dehydratedState}>
           <IntlProvider
             messages={i18nMessages}
-            locale={language.current}
+            locale={language}
             defaultLocale={LOCALES.ENGLISH.code}
           >
             <MantineProvider

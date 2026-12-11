@@ -20,6 +20,7 @@ import { PrismaService } from "src/prisma/prisma.service";
 import { ReverseShareService } from "src/reverseShare/reverseShare.service";
 import { parseRelativeDateToAbsolute } from "src/utils/date.util";
 import { SHARE_DIRECTORY } from "../constants";
+import { sanitizeFileName } from "../utils/filename.util";
 import { CreateShareDTO } from "./dto/createShare.dto";
 
 @Injectable()
@@ -153,14 +154,32 @@ export class ShareService {
     });
     const writeStream = fs.createWriteStream(`${path}/archive.zip`);
 
+    // Resolves when the bytes are on disk. This used to await
+    // `archive.finalize()`, which settles once the archiver has finished
+    // queueing its output - the caller then set `isZipReady: true` while the
+    // write stream was still draining, so a download that started inside that
+    // window received a truncated archive.
+    const writtenToDisk = new Promise<void>((resolve, reject) => {
+      writeStream.on("close", () => resolve());
+      writeStream.on("error", reject);
+      archive.on("error", reject);
+      archive.on("warning", (warning) =>
+        this.logger.warn(
+          `Zip warning: shareId=${shareId} message=${warning.message}`,
+        ),
+      );
+    });
+
+    archive.pipe(writeStream);
+
     for (const file of files) {
       archive.append(fs.createReadStream(`${path}/${file.id}`), {
-        name: file.name,
+        name: sanitizeFileName(file.name, file.id),
       });
     }
 
-    archive.pipe(writeStream);
     await archive.finalize();
+    await writtenToDisk;
     this.logger.debug(`Created zip: shareId=${shareId}`);
   }
 
@@ -366,11 +385,14 @@ export class ShareService {
       },
     });
 
-    if (share.removedReason)
-      throw new NotFoundException(share.removedReason, "share_removed");
-
+    // The null check has to come first: this read `share.removedReason`
+    // before testing `!share`, so an unknown share id threw a TypeError and
+    // surfaced as a 500 rather than a 404.
     if (!share || !share.uploadLocked)
       throw new NotFoundException("Share not found");
+
+    if (share.removedReason)
+      throw new NotFoundException(share.removedReason, "share_removed");
     return {
       ...share,
       hasPassword: !!share.security?.password,
@@ -431,9 +453,11 @@ export class ShareService {
   }
 
   async increaseViewCount(share: Share) {
+    // `increment` rather than `views: share.views + 1`, which read, added and
+    // wrote in three steps and so lost counts under concurrency.
     await this.prisma.share.update({
       where: { id: share.id },
-      data: { views: share.views + 1 },
+      data: { views: { increment: 1 } },
     });
   }
 
@@ -445,7 +469,9 @@ export class ShareService {
       },
     });
 
-    if (share?.security?.password) {
+    if (!share) throw new NotFoundException("Share not found");
+
+    if (share.security?.password) {
       if (!password) {
         throw new ForbiddenException(
           "This share is password protected",
@@ -462,16 +488,30 @@ export class ShareService {
       }
     }
 
-    if (share.security?.maxViews && share.security.maxViews <= share.views) {
-      throw new ForbiddenException(
-        "Maximum views exceeded",
-        "share_max_views_exceeded",
-      );
+    const maxViews = share.security?.maxViews;
+
+    if (maxViews) {
+      // Check and increment in one statement. Checking `maxViews <= views`
+      // and then incrementing separately let concurrent requests all read the
+      // same stale count and sail past the limit, so a share capped at one
+      // view could be opened many times at once. `updateMany` reports how
+      // many rows matched, which is 0 once the cap is reached.
+      const { count } = await this.prisma.share.updateMany({
+        where: { id: shareId, views: { lt: maxViews } },
+        data: { views: { increment: 1 } },
+      });
+
+      if (count === 0) {
+        throw new ForbiddenException(
+          "Maximum views exceeded",
+          "share_max_views_exceeded",
+        );
+      }
+    } else {
+      await this.increaseViewCount(share);
     }
 
-    const token = await this.generateShareToken(shareId);
-    await this.increaseViewCount(share);
-    return token;
+    return await this.generateShareToken(shareId);
   }
 
   async generateShareToken(shareId: string) {

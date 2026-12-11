@@ -25,8 +25,6 @@ import { LogoService } from "./logo.service";
 import { PngFileValidator } from "./validator/pngFile.validator";
 import { NoCacheInterceptor } from "./interceptor/no-cache.interceptor";
 
-const LOGO_MAX_SIZE_BYTES = 10 * 1024 * 1024;
-
 @Controller("configs")
 @UseInterceptors(NoCacheInterceptor)
 export class ConfigController {
@@ -73,7 +71,7 @@ export class ConfigController {
         validators: [
           // Cap the upload before it is decoded, and verify the bytes rather
           // than the client-declared MIME type.
-          new MaxFileSizeValidator({ maxSize: LOGO_MAX_SIZE_BYTES }),
+          new MaxFileSizeValidator({ maxSize: 10 * 1024 * 1024 }), // 10 MiB
           new PngFileValidator(),
         ],
       }),

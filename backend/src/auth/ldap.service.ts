@@ -34,7 +34,7 @@ export class LdapService {
         );
       } catch (error) {
         this.logger.warn(`Failed to bind to default user: ${error}`);
-        throw new Error("failed to bind to default user");
+        throw new Error("failed to bind to default user", { cause: error });
       }
     }
 

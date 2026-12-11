@@ -19,6 +19,25 @@ import { FileService } from "./file.service";
 import { FileSecurityGuard } from "./guard/fileSecurity.guard";
 import * as mime from "mime-types";
 
+/**
+ * Content types that execute script when a browser renders them inline, and so
+ * must never be served inline from this origin: an SVG previewed in place runs
+ * with the app's own origin and can read the page and act as the viewer.
+ *
+ * The response already sets `Content-Security-Policy: sandbox`, but not every
+ * client honours it, and without `nosniff` a browser may disregard the
+ * declared type and sniff markup out of the bytes anyway.
+ */
+const TYPES_UNSAFE_TO_INLINE = [
+  "image/svg+xml",
+  "text/html",
+  "text/xml",
+  "text/xsl",
+  "application/xhtml+xml",
+  "application/xml",
+  "application/mathml+xml",
+];
+
 @Controller("shares/:shareId/files")
 export class FileController {
   constructor(private fileService: FileService) {}
@@ -74,20 +93,26 @@ export class FileController {
   ) {
     const file = await this.fileService.get(shareId, fileId);
 
+    const detectedType =
+      mime?.lookup?.(file.metaData.name) || "application/octet-stream";
+
+    // An inline request for one of the scriptable types is downgraded to a
+    // download rather than rendered. That does mean SVG previews arrive as a
+    // file instead of being displayed - the alternative is stored XSS on the
+    // application's own origin, for anyone who can upload to a share.
+    const mustNotInline = TYPES_UNSAFE_TO_INLINE.includes(detectedType);
+    const inline = download !== "true" && !mustNotInline;
+
     const headers = {
-      "Content-Type":
-        mime?.lookup?.(file.metaData.name) || "application/octet-stream",
+      "Content-Type": mustNotInline ? "application/octet-stream" : detectedType,
       "Content-Length": file.metaData.size,
       "Content-Security-Policy": "sandbox",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Disposition": contentDisposition(
+        file.metaData.name,
+        inline ? { type: "inline" } : undefined,
+      ),
     };
-
-    if (download === "true") {
-      headers["Content-Disposition"] = contentDisposition(file.metaData.name);
-    } else {
-      headers["Content-Disposition"] = contentDisposition(file.metaData.name, {
-        type: "inline",
-      });
-    }
 
     res.set(headers);
 
