@@ -174,7 +174,11 @@ jobs:
           # both architectures.
           outputs: ${{ needs.plan.outputs.push == 'true' && format('type=image,name={0},push-by-digest=true,name-canonical=true,push=true', needs.plan.outputs.ref) || '' }}
           load: ${{ needs.plan.outputs.load == 'true' }}
-          tags: ${{ needs.plan.outputs.push == 'true' && '' || steps.meta.outputs.tags }}
+          # Written this way round deliberately: in `a && b || c`, an empty b is
+          # falsy, so `push && '' || tags` always yields the tags - which is
+          # what broke the first attempt at a release build. The value that can
+          # be non-empty has to sit on the left of the `||`.
+          tags: ${{ needs.plan.outputs.push != 'true' && steps.meta.outputs.tags || '' }}
           # Separate scopes: one cache per architecture, or each would evict
           # the other's layers on every run.
           cache-from: type=gha,scope=${{ matrix.target.slug }}
