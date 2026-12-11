@@ -1,0 +1,52 @@
+name: System tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: system-tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  newman:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      # `npm ci` rather than `npm install`: the point of this job is to test the
+      # dependency set that is actually committed.
+      - name: Install
+        run: npm ci
+
+      - name: Run the API suite
+        run: npm run test:system
+
+      # The suite drives a real SQLite database and a real share directory;
+      # both are worth having when a run fails for a reason the assertions do
+      # not explain.
+      - name: Upload database and uploads on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-data
+          path: |
+            backend/data
+          retention-days: 7
+          if-no-files-found: ignore

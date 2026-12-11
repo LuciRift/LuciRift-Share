@@ -1,0 +1,145 @@
+name: Security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # Weekly, so a newly published advisory against a pinned dependency shows
+    # up without waiting for someone to open a pull request.
+    - cron: "41 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: npm audit (${{ matrix.workspace }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        workspace: [backend, frontend, docs]
+    defaults:
+      run:
+        working-directory: ${{ matrix.workspace }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: ${{ matrix.workspace }}/package-lock.json
+
+      - run: npm ci
+
+      # The gate is production dependencies only. The backend's dev tree
+      # carries newman, whose advisories live in postman-runtime and have no
+      # fixed release - npm's own remediation is a downgrade - so gating on
+      # dev findings would mean a permanently red pipeline that everyone
+      # learns to ignore.
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Report development findings
+        if: always()
+        run: npm audit || true
+
+  filesystem:
+    name: Trivy (repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Scan the checkout
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scanners: vuln,secret,misconfig
+          format: sarif
+          output: trivy-fs.sarif
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+
+      - name: Upload to code scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-fs.sarif
+          category: trivy-fs
+
+  image:
+    name: Trivy (image)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # Built locally rather than pulled, so a pull request is scanned as it
+      # would ship instead of scanning the last release.
+      - name: Build the image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          load: true
+          tags: lucirift-share:scan
+          cache-from: type=gha
+
+      - name: Scan the image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: lucirift-share:scan
+          format: sarif
+          output: trivy-image.sarif
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+
+      - name: Upload to code scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-image.sarif
+          category: trivy-image
+
+  workflows:
+    name: Workflow linting
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      # actionlint catches shell and expression mistakes inside the workflow
+      # files themselves - the kind that otherwise only appear when a job runs.
+      - name: actionlint
+        uses: docker://rhysd/actionlint:1.7.12
+        with:
+          args: -color
+
+      # zizmor looks for the security mistakes specific to Actions: injectable
+      # expressions, over-broad permissions, unpinned third-party actions.
+      - name: zizmor
+        uses: zizmorcore/zizmor-action@v0.9.2
+        with:
+          # SARIF upload to code scanning needs GitHub Advanced Security,
+          # which a private repository would not have; annotations put the
+          # findings on the diff either way.
+          advanced-security: false
+          annotations: true
+          persona: regular
+          # High and above fails the job. Lower-severity findings are still
+          # printed, but a pedantic style note should not block a merge.
+          min-severity: high
