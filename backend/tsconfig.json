@@ -5,10 +5,10 @@
     "removeComments": true,
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
-    "allowSyntheticDefaultImports": true,
+    "esModuleInterop": true,
     "target": "es2021",
     "lib": [
-      "ES2021"
+      "ES2022"
     ],
     "sourceMap": true,
     "outDir": "./dist",

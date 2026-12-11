@@ -30,7 +30,10 @@ import { UserModule } from "./user/user.module";
     UserModule,
     ThrottlerModule.forRoot([
       {
-        ttl: 60,
+        // `ttl` is MILLISECONDS as of @nestjs/throttler v5. This used to read
+        // `ttl: 60`, i.e. 100 requests per 60ms, which no real client could
+        // ever exceed - the global rate limit was inert.
+        ttl: 60_000,
         limit: 100,
       },
     ]),

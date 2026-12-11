@@ -1,7 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { Cron } from "@nestjs/schedule";
 import * as fs from "fs";
-import * as moment from "moment";
+import moment from "moment";
 import { FileService } from "src/file/file.service";
 import { PrismaService } from "src/prisma/prisma.service";
 import { ReverseShareService } from "src/reverseShare/reverseShare.service";
@@ -86,6 +86,11 @@ export class JobsService {
   @Cron("0 0 * * *")
   deleteTemporaryFiles() {
     let filesDeleted = 0;
+
+    // Nothing has been uploaded yet on a fresh install, so the share
+    // directory may not exist. readdirSync threw, and this is a scheduled
+    // job, so the rejection had nowhere to go.
+    if (!fs.existsSync(SHARE_DIRECTORY)) return;
 
     const shareDirectories = fs
       .readdirSync(SHARE_DIRECTORY, { withFileTypes: true })

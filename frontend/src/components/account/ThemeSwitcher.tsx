@@ -1,34 +1,24 @@
-import {
-  Box,
-  Center,
-  ColorScheme,
-  SegmentedControl,
-  Stack,
-  useMantineColorScheme,
-} from "@mantine/core";
-import { useColorScheme } from "@mantine/hooks";
-import { useState } from "react";
+import { Box, Center, SegmentedControl, Stack, useMantineColorScheme } from "@mantine/core";
 import { TbDeviceLaptop, TbMoon, TbSun } from "react-icons/tb";
 import { FormattedMessage } from "react-intl";
-import userPreferences from "../../utils/userPreferences.util";
 
+/**
+ * Mantine 9 persists the colour scheme and resolves "auto" against the system
+ * preference itself, so this is now a thin control over `setColorScheme`
+ * rather than a second copy of that state. The "system" option is spelled
+ * "auto" to match; a value stored under the old spelling is migrated once by
+ * ColorSchemePreferenceMigration.
+ */
 const ThemeSwitcher = () => {
-  const [colorScheme, setColorScheme] = useState(
-    userPreferences.get("colorScheme"),
-  );
-  const { toggleColorScheme } = useMantineColorScheme();
-  const systemColorScheme = useColorScheme();
+  const { colorScheme, setColorScheme } = useMantineColorScheme();
+
   return (
     <Stack>
       <SegmentedControl
         value={colorScheme}
-        onChange={(value) => {
-          userPreferences.set("colorScheme", value);
-          setColorScheme(value);
-          toggleColorScheme(
-            value == "system" ? systemColorScheme : (value as ColorScheme),
-          );
-        }}
+        onChange={(value) =>
+          setColorScheme(value as "light" | "dark" | "auto")
+        }
         data={[
           {
             label: (
@@ -61,7 +51,7 @@ const ThemeSwitcher = () => {
                 </Box>
               </Center>
             ),
-            value: "system",
+            value: "auto",
           },
         ]}
       />

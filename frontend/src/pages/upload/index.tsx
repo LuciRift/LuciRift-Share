@@ -228,7 +228,7 @@ const Upload = ({
   return (
     <>
       <Meta title={t("upload.title")} />
-      <Group {...(name ? { position: "apart" } : { position: "right" })} mb={20}>
+      <Group justify={name ? "space-between" : "flex-end"} mb={20}>
         {name && (
           <Title order={3}>{name}</Title>
         )}

@@ -1,6 +1,6 @@
 import { Box, Menu } from "@mantine/core";
 import Link from "next/link";
-import { TbArrowLoopLeft, TbLink, TbUser } from "react-icons/tb";
+import { TbArrowLoopLeft, TbLink } from "react-icons/tb";
 import { FormattedMessage } from "react-intl";
 import { useStyles } from "./Header.styles";
 
@@ -17,13 +17,13 @@ const NavbarShareMneu = () => {
         </Box>
       </Menu.Target>
       <Menu.Dropdown>
-        <Menu.Item component={Link} href="/account/shares" icon={<TbLink />}>
+        <Menu.Item component={Link} href="/account/shares" leftSection={<TbLink />}>
           <FormattedMessage id="navbar.links.shares" />
         </Menu.Item>
         <Menu.Item
           component={Link}
           href="/account/reverseShares"
-          icon={<TbArrowLoopLeft />}
+          leftSection={<TbArrowLoopLeft />}
         >
           <FormattedMessage id="navbar.links.reverse" />
         </Menu.Item>

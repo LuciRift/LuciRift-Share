@@ -1,0 +1,44 @@
+version: 2
+
+updates:
+  # Grouped so the four workspaces do not open thirty separate pull requests a
+  # month. Minor and patch updates travel together; a major gets its own pull
+  # request, because that is the one that needs reading.
+  - package-ecosystem: npm
+    directories:
+      - "/"
+      - "/backend"
+      - "/frontend"
+      - "/docs"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+    open-pull-requests-limit: 10
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: build
+      include: scope
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+
+  # The Node base image is where the operating system CVEs come from, and it
+  # is the one dependency npm audit cannot see.
+  - package-ecosystem: docker
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: build

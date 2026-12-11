@@ -9,7 +9,6 @@ import {
   Stack,
   Text,
   Title,
-  useMantineTheme,
 } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 
@@ -32,7 +31,6 @@ import { camelToKebab } from "../../../utils/string.util";
 import toast from "../../../utils/toast.util";
 
 export default function AppShellDemo() {
-  const theme = useMantineTheme();
   const router = useRouter();
   const t = useTranslate();
 
@@ -79,22 +77,26 @@ export default function AppShellDemo() {
   };
 
   const updateConfigVariable = (configVariable: UpdateConfig) => {
-    if (configVariable.key === "general.appUrl") {
-      configVariable.value = sanitizeUrl(configVariable.value);
-    }
+    const updated =
+      configVariable.key === "general.appUrl"
+        ? { ...configVariable, value: sanitizeUrl(configVariable.value) }
+        : configVariable;
 
     const index = updatedConfigVariables.findIndex(
-      (item) => item.key === configVariable.key,
+      (item) => item.key === updated.key,
     );
 
-    if (index > -1) {
-      updatedConfigVariables[index] = {
-        ...updatedConfigVariables[index],
-        ...configVariable,
-      };
-    } else {
-      setUpdatedConfigVariables([...updatedConfigVariables, configVariable]);
-    }
+    // The matching branch used to assign into the state array in place and
+    // never call the setter, so editing an already-edited variable a second
+    // time did not re-render - the field showed the old value while a
+    // different one was queued for saving.
+    setUpdatedConfigVariables(
+      index > -1
+        ? updatedConfigVariables.map((item, i) =>
+            i === index ? { ...item, ...updated } : item,
+          )
+        : [...updatedConfigVariables, updated],
+    );
   };
 
   const sanitizeUrl = (url: string): string => {
@@ -111,28 +113,32 @@ export default function AppShellDemo() {
     <>
       <Meta title={t("admin.config.title")} />
       <AppShell
+        header={{ height: 60 }}
+        navbar={{
+          width: { sm: 200, lg: 300 },
+          breakpoint: "sm",
+          collapsed: { mobile: !isMobileNavBarOpened },
+        }}
         styles={{
           main: {
             background:
-              theme.colorScheme === "dark"
-                ? theme.colors.dark[8]
-                : theme.colors.gray[0],
+              "light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8))",
           },
         }}
-        navbar={
-          <ConfigurationNavBar
-            categoryId={categoryId}
-            isMobileNavBarOpened={isMobileNavBarOpened}
-            setIsMobileNavBarOpened={setIsMobileNavBarOpened}
-          />
-        }
-        header={
+      >
+        <AppShell.Header>
           <ConfigurationHeader
             isMobileNavBarOpened={isMobileNavBarOpened}
             setIsMobileNavBarOpened={setIsMobileNavBarOpened}
           />
-        }
-      >
+        </AppShell.Header>
+        <AppShell.Navbar p="md">
+          <ConfigurationNavBar
+            categoryId={categoryId}
+            setIsMobileNavBarOpened={setIsMobileNavBarOpened}
+          />
+        </AppShell.Navbar>
+        <AppShell.Main>
         <Container size="lg">
           {!configVariables ? (
             <CenterLoader />
@@ -154,10 +160,10 @@ export default function AppShellDemo() {
                   {t("admin.config.category." + categoryId)}
                 </Title>
                 {configVariables.map((configVariable) => (
-                  <Group key={configVariable.key} position="apart">
+                  <Group key={configVariable.key} justify="space-between">
                     <Stack
                       style={{ maxWidth: isMobile ? "100%" : "40%" }}
-                      spacing={0}
+                      gap={0}
                     >
                       <Title order={6}>
                         <FormattedMessage
@@ -172,7 +178,7 @@ export default function AppShellDemo() {
                         sx={{
                           whiteSpace: "pre-line",
                         }}
-                        color="dimmed"
+                        c="dimmed"
                         size="sm"
                         mb="xs"
                       >
@@ -198,7 +204,7 @@ export default function AppShellDemo() {
                   <LogoConfigInput logo={logo} setLogo={setLogo} />
                 )}
               </Stack>
-              <Group mt="lg" position="right">
+              <Group mt="lg" justify="flex-end">
                 {categoryId == "smtp" && (
                   <TestEmailButton
                     configVariablesChanged={updatedConfigVariables.length != 0}
@@ -212,6 +218,7 @@ export default function AppShellDemo() {
             </>
           )}
         </Container>
+        </AppShell.Main>
       </AppShell>
     </>
   );

@@ -39,7 +39,7 @@ export class ReverseShareController {
   @Throttle({
     default: {
       limit: 20,
-      ttl: 60,
+      ttl: 60_000, // milliseconds; was `60`
     },
   })
   @Get(":reverseShareToken")

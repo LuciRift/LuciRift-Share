@@ -1,0 +1,148 @@
+name: Docker image
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Custom tag for the image (optional)"
+        required: false
+      push_image:
+        description: "Push the image to the registry"
+        type: boolean
+        default: true
+        required: false
+  # release.yml drives this after it has created the GitHub release.
+  workflow_call:
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
+      # Cosign keyless signing and the build attestations both need an OIDC token.
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+
+      # github.repository is LuciRift/LuciRift-Share, and Docker rejects
+      # uppercase in a reference, so it cannot be used as the image name
+      # directly.
+      - name: Resolve image name
+        id: image
+        run: echo "name=${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Decide whether this build is published
+        id: mode
+        env:
+          EVENT: ${{ github.event_name }}
+          PUSH_REQUESTED: ${{ inputs.push_image }}
+        run: |
+          if [ "$EVENT" = "release" ] \
+            || [ "$EVENT" = "workflow_call" ] \
+            || [ "$EVENT" = "push" ] \
+            || { [ "$EVENT" = "workflow_dispatch" ] && [ "$PUSH_REQUESTED" = "true" ]; }; then
+            echo "push=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "push=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          # arm64 is emulated through QEMU and roughly triples the build time,
+          # so it is reserved for the images people actually pull.
+          if [ "$EVENT" = "release" ] || [ "$EVENT" = "workflow_call" ]; then
+            echo "platforms=linux/amd64,linux/arm64" >> "$GITHUB_OUTPUT"
+          else
+            echo "platforms=linux/amd64" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Docker metadata
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.REGISTRY }}/${{ steps.image.outputs.name }}
+          tags: |
+            type=semver,pattern={{version}},prefix=v,enable=${{ github.event_name == 'release' || github.event_name == 'workflow_call' }}
+            type=semver,pattern={{major}}.{{minor}},prefix=v,enable=${{ github.event_name == 'release' || github.event_name == 'workflow_call' }}
+            type=semver,pattern={{major}},prefix=v,enable=${{ github.event_name == 'release' || github.event_name == 'workflow_call' }}
+            type=raw,value=latest,enable=${{ github.event_name == 'release' || github.event_name == 'workflow_call' }}
+            type=raw,value=dev-{{sha}},enable=${{ github.event_name == 'push' }}
+            type=raw,value=${{ inputs.tag }},enable=${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' }}
+          labels: |
+            org.opencontainers.image.title=LuciRift Fileshare
+            org.opencontainers.image.description=Self-hosted file sharing platform
+            org.opencontainers.image.licenses=BSD-2-Clause
+
+      - name: Set up QEMU
+        if: contains(steps.mode.outputs.platforms, 'arm64')
+        uses: docker/setup-qemu-action@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to ghcr.io
+        if: steps.mode.outputs.push == 'true'
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: ${{ steps.mode.outputs.platforms }}
+          push: ${{ steps.mode.outputs.push }}
+          # Keep the result in the local daemon on a pull request so the
+          # vulnerability scan below has something to look at.
+          load: ${{ steps.mode.outputs.push == 'false' && !contains(steps.mode.outputs.platforms, 'arm64') }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          # Attestations are only meaningful on something that was pushed.
+          sbom: ${{ steps.mode.outputs.push == 'true' }}
+          provenance: ${{ steps.mode.outputs.push == 'true' && 'mode=max' || 'false' }}
+
+      - name: Install cosign
+        if: steps.mode.outputs.push == 'true'
+        uses: sigstore/cosign-installer@v4.1.4
+
+      - name: Sign the pushed image
+        if: steps.mode.outputs.push == 'true'
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        # Keyless: the signature is bound to this workflow's OIDC identity, so
+        # there is no private key to store or rotate.
+        run: echo "$TAGS" | xargs -I {} cosign sign --yes "{}@${DIGEST}"
+
+      - name: Scan the built image
+        # Only when the image is in the local daemon; a multi-arch push leaves
+        # nothing behind to scan here, and that case is covered by security.yml.
+        if: steps.mode.outputs.push == 'false' && !contains(steps.mode.outputs.platforms, 'arm64')
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "0"

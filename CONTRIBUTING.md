@@ -1,10 +1,6 @@
-_Read this in another language: [Spanish](/docs/CONTRIBUTING.es.md), [English](/CONTRIBUTING.md), [Simplified Chinese](/docs/CONTRIBUTING.zh-cn.md)_
-
----
-
 # Contributing
 
-We would ❤️ for you to contribute to Pingvin Share and help make it better! All contributions are welcome, including issues, suggestions, pull requests and more.
+We would ❤️ for you to contribute to LuciRift Fileshare and help make it better! All contributions are welcome, including issues, suggestions, pull requests and more.
 
 ## Getting started
 
@@ -37,12 +33,12 @@ Before you submit the pull request for review please ensure that
 <details>
   <summary>Don't know how to create a pull request? Learn how to create a pull request</summary>
 
-1. Create a fork of the repository by clicking on the `Fork` button in the Pingvin Share repository
+1. Create a fork of the repository by clicking on the `Fork` button on this repository
 
 2. Clone your fork to your machine with `git clone`
 
 ```
-$ git clone https://github.com/[your_username]/pingvin-share
+$ git clone https://github.com/[your_username]/LuciRift-Share
 ```
 
 3. Work - commit - repeat
@@ -63,7 +59,7 @@ $ git push origin [name_of_your_new_branch]
 
 ## Setup project
 
-Pingvin Share consists of a frontend and a backend.
+LuciRift Fileshare consists of a frontend and a backend.
 
 ### Backend
 

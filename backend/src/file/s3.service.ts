@@ -24,8 +24,9 @@ import * as crypto from "crypto";
 import * as mime from "mime-types";
 import { File } from "./file.service";
 import { Readable } from "stream";
-import { validate as isValidUUID } from "uuid";
-import * as archiver from "archiver";
+import { isValidUUID } from "../utils/uuid.util";
+import { sanitizeFileName } from "../utils/filename.util";
+import archiver from "archiver";
 
 @Injectable()
 export class S3FileService {
@@ -64,7 +65,7 @@ export class S3FileService {
     }
 
     const buffer = Buffer.from(data, "base64");
-    const key = `${this.getS3Path()}${shareId}/${file.name}`;
+    const key = this.getObjectKey(shareId, file.name, file.id);
     const bucketName = this.config.get("s3.bucketName");
     const s3Instance = this.getS3Instance();
 
@@ -153,7 +154,9 @@ export class S3FileService {
         delete this.multipartUploads[file.id];
       }
       this.logger.error(error);
-      throw new Error("Multipart upload failed. The upload has been aborted.");
+      throw new Error("Multipart upload failed. The upload has been aborted.", {
+        cause: error,
+      });
     }
 
     const isLastChunk = chunk.index == chunk.total - 1;
@@ -177,12 +180,20 @@ export class S3FileService {
   }
 
   async get(shareId: string, fileId: string): Promise<File> {
-    const fileName = (
-      await this.prisma.file.findUnique({ where: { id: fileId } })
-    ).name;
+    // Scoped to the share, and null-checked: this used to read `.name` off
+    // the result of a bare `findUnique` by id, which both leaked another
+    // share's filename and threw a TypeError (500 instead of 404) for an id
+    // that does not exist.
+    const fileMetaData = await this.prisma.file.findFirst({
+      where: { id: fileId, shareId },
+    });
+
+    if (!fileMetaData) throw new NotFoundException("File not found");
+
+    const fileName = fileMetaData.name;
 
     const s3Instance = this.getS3Instance();
-    const key = `${this.getS3Path()}${shareId}/${fileName}`;
+    const key = this.getObjectKey(shareId, fileName, fileId);
     const response = await s3Instance.send(
       new GetObjectCommand({
         Bucket: this.config.get("s3.bucketName"),
@@ -190,7 +201,12 @@ export class S3FileService {
       }),
     );
 
-    const mimeType = mime.contentType(fileId.split(".").pop()) || "application/octet-stream";
+    // Derived from the filename. This read `fileId`, which is a UUID and so
+    // never contains a `.` - the lookup always failed and every S3 download
+    // was served as application/octet-stream, breaking inline previews.
+    const mimeType =
+      mime.contentType(fileName.split(".").pop() ?? "") ||
+      "application/octet-stream";
     const size = response.ContentLength?.toString() || "0";
     this.logger.debug(
       `File downloaded: shareId=${shareId} fileId=${fileId} fileName="${fileName}" size=${size} mimeType=${mimeType}`
@@ -210,13 +226,13 @@ export class S3FileService {
   }
 
   async remove(shareId: string, fileId: string) {
-    const fileMetaData = await this.prisma.file.findUnique({
-      where: { id: fileId },
+    const fileMetaData = await this.prisma.file.findFirst({
+      where: { id: fileId, shareId },
     });
 
     if (!fileMetaData) throw new NotFoundException("File not found");
 
-    const key = `${this.getS3Path()}${shareId}/${fileMetaData.name}`;
+    const key = this.getObjectKey(shareId, fileMetaData.name, fileId);
     const s3Instance = this.getS3Instance();
 
     try {
@@ -228,7 +244,7 @@ export class S3FileService {
       );
     } catch (error) {
       this.logger.error(error);
-      throw new Error("Could not delete file from S3");
+      throw new Error("Could not delete file from S3", { cause: error });
     }
 
     await this.prisma.file.delete({ where: { id: fileId } });
@@ -271,7 +287,7 @@ export class S3FileService {
       );
     } catch (error) {
       this.logger.error(error);
-      throw new Error("Could not delete all files from S3");
+      throw new Error("Could not delete all files from S3", { cause: error });
     }
   }
 
@@ -291,7 +307,10 @@ export class S3FileService {
       // Return ContentLength which is the file size in bytes
       return headObjectResponse.ContentLength ?? 0;
     } catch (error) {
-      throw new Error("Could not retrieve file size");
+      // Keep the cause: this used to discard the S3 error entirely, which
+      // made a misconfigured bucket indistinguishable from a missing object.
+      this.logger.error(error);
+      throw new Error("Could not retrieve file size", { cause: error });
     }
   }
 
@@ -312,48 +331,44 @@ export class S3FileService {
     });
   }
 
-  getZip(shareId: string) {
-    return new Promise<Readable>(async (resolve, reject) => {
-      const s3Instance = this.getS3Instance();
-      const bucketName = this.config.get("s3.bucketName");
-      const compressionLevel = this.config.get("share.zipCompressionLevel");
+  async getZip(shareId: string): Promise<Readable> {
+    const s3Instance = this.getS3Instance();
+    const bucketName = this.config.get("s3.bucketName");
+    const compressionLevel = this.config.get("share.zipCompressionLevel");
 
-      const prefix = `${this.getS3Path()}${shareId}/`;
+    const prefix = `${this.getS3Path()}${shareId}/`;
 
-      try {
-        const listResponse = await s3Instance.send(
-          new ListObjectsV2Command({
-            Bucket: bucketName,
-            Prefix: prefix,
-          }),
-        );
+    // The listing is awaited directly rather than inside an async Promise
+    // executor. In that shape a rejection raised after `resolve(archive)` had
+    // already run was silently dropped, and the enclosing `reject` could
+    // never fire.
+    try {
+      const listResponse = await s3Instance.send(
+        new ListObjectsV2Command({
+          Bucket: bucketName,
+          Prefix: prefix,
+        }),
+      );
 
-        if (!listResponse.Contents || listResponse.Contents.length === 0) {
-          throw new NotFoundException(`No files found for share ${shareId}`);
-        }
+      const fileKeys = (listResponse.Contents ?? [])
+        .filter((object) => object.Key && object.Key !== prefix)
+        .map((object) => object.Key as string);
 
-        const archive = archiver("zip", {
-          zlib: { level: parseInt(compressionLevel) },
-        });
+      if (fileKeys.length === 0) {
+        throw new NotFoundException(`No files found for share ${shareId}`);
+      }
 
-        archive.on("error", (err) => {
-          this.logger.error("Archive error", err);
-          reject(new InternalServerErrorException("Error creating ZIP file"));
-        });
+      const archive = archiver("zip", {
+        zlib: { level: parseInt(compressionLevel) },
+      });
 
-        const fileKeys = listResponse.Contents.filter(
-          (object) => object.Key && object.Key !== prefix,
-        ).map((object) => object.Key as string);
+      archive.on("error", (err) => {
+        this.logger.error("Archive error", err);
+        // Surface the failure on the stream the caller is already reading.
+        archive.destroy(err);
+      });
 
-        if (fileKeys.length === 0) {
-          throw new NotFoundException(
-            `No valid files found for share ${shareId}`,
-          );
-        }
-
-        let filesAdded = 0;
-
-        const processNextFile = async (index: number) => {
+      const processNextFile = async (index: number) => {
           if (index >= fileKeys.length) {
             archive.finalize();
             return;
@@ -374,7 +389,6 @@ export class S3FileService {
               const fileStream = response.Body;
 
               fileStream.on("end", () => {
-                filesAdded++;
                 processNextFile(index + 1);
               });
 
@@ -383,7 +397,9 @@ export class S3FileService {
                 processNextFile(index + 1);
               });
 
-              archive.append(fileStream, { name: fileName });
+              archive.append(fileStream, {
+              name: sanitizeFileName(fileName, `file-${index}`),
+            });
             } else {
               processNextFile(index + 1);
             }
@@ -393,14 +409,36 @@ export class S3FileService {
           }
         };
 
-        resolve(archive);
-        processNextFile(0);
-      } catch (error) {
-        this.logger.error("Error creating ZIP file", error);
+      // Appended in the background while the caller streams the archive out.
+      void processNextFile(0);
 
-        reject(new InternalServerErrorException("Error creating ZIP file"));
-      }
-    });
+      return archive;
+    } catch (error) {
+      if (error instanceof NotFoundException) throw error;
+
+      this.logger.error("Error creating ZIP file", error);
+
+      throw new InternalServerErrorException("Error creating ZIP file", {
+        cause: error,
+      });
+    }
+  }
+
+  /**
+   * Builds the object key for a file in a share.
+   *
+   * The key used to be interpolated as `${prefix}${shareId}/${file.name}`
+   * straight from the client-supplied filename, so a name containing `../`
+   * escaped the share's prefix entirely and could reach another share's
+   * objects. Every caller now goes through here, so upload, download and
+   * delete always agree on the same key.
+   */
+  private getObjectKey(
+    shareId: string,
+    fileName: string,
+    fallback: string,
+  ): string {
+    return `${this.getS3Path()}${shareId}/${sanitizeFileName(fileName, fallback)}`;
   }
 
   getS3Path(): string {

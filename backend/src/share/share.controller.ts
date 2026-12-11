@@ -14,7 +14,7 @@ import { JwtService } from "@nestjs/jwt";
 import { Throttle } from "@nestjs/throttler";
 import { User } from "@prisma/client";
 import { Request, Response } from "express";
-import * as moment from "moment";
+import moment from "moment";
 import { GetUser } from "src/auth/decorator/getUser.decorator";
 import { AdministratorGuard } from "src/auth/guard/isAdmin.guard";
 import { JwtGuard } from "src/auth/guard/jwt.guard";
@@ -115,7 +115,7 @@ export class ShareController {
   @Throttle({
     default: {
       limit: 10,
-      ttl: 60,
+      ttl: 60_000, // milliseconds; was `60`, i.e. 10 requests per 60ms
     },
   })
   @Get("isShareIdAvailable/:id")
@@ -127,7 +127,9 @@ export class ShareController {
   @Throttle({
     default: {
       limit: 20,
-      ttl: 5 * 60,
+      // Milliseconds. Was `5 * 60` - 20 attempts per 300ms - which left share
+      // passwords open to brute-forcing by anyone holding the share link.
+      ttl: 5 * 60 * 1000,
     },
   })
   @UseGuards(ShareTokenSecurity)

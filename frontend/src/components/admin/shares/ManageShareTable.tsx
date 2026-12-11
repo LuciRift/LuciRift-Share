@@ -2,7 +2,6 @@ import {
   ActionIcon,
   Box,
   Group,
-  MediaQuery,
   Skeleton,
   Table,
   Text,
@@ -70,7 +69,7 @@ const ManageShareTable = ({
                     {share.creator ? (
                       share.creator.username
                     ) : (
-                      <Text color="dimmed">Anonymous</Text>
+                      <Text c="dimmed">Anonymous</Text>
                     )}
                   </td>
                   <td>{share.views}</td>
@@ -81,9 +80,9 @@ const ManageShareTable = ({
                       : moment(share.expiration).format("LLL")}
                   </td>
                   <td>
-                    <Group position="right">
+                    <Group justify="flex-end">
                       <ActionIcon
-                        color="victoria"
+                        color="lucirift"
                         variant="light"
                         size={25}
                         onClick={() => {
@@ -122,11 +121,9 @@ const skeletonRows = [...Array(10)].map((v, i) => (
     <td>
       <Skeleton key={i} height={20} />
     </td>
-    <MediaQuery smallerThan="md" styles={{ display: "none" }}>
-      <td>
-        <Skeleton key={i} height={20} />
-      </td>
-    </MediaQuery>
+    <Table.Td visibleFrom="md">
+      <Skeleton key={i} height={20} />
+    </Table.Td>
     <td>
       <Skeleton key={i} height={20} />
     </td>

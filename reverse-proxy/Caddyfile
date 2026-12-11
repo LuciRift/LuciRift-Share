@@ -1,4 +1,36 @@
+# Baseline response headers.
+#
+# Deliberately no Content-Security-Policy here: the file download route sets
+# `Content-Security-Policy: sandbox` itself, and Caddy's `header` directive
+# replaces a field rather than adding to it, so a CSP set at this layer would
+# strip that protection from every download.
+#
+# Also deliberately no Strict-Transport-Security. This server listens on plain
+# HTTP and expects TLS to be terminated in front of it, which is where HSTS
+# belongs - setting it here would either be ignored or, worse, be forwarded by
+# a proxy serving a host that has no certificate.
+(security_headers) {
+	header {
+		# Don't advertise the server software.
+		-Server
+
+		# Honour the declared Content-Type instead of sniffing markup out of
+		# uploaded bytes.
+		X-Content-Type-Options nosniff
+
+		# Shares can be framed by the app itself, nobody else.
+		X-Frame-Options SAMEORIGIN
+
+		# Share URLs are secrets; don't leak them in Referer to other origins.
+		Referrer-Policy strict-origin-when-cross-origin
+
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+	}
+}
+
 :3000 {
+	import security_headers
+
 	# Reverse proxy for /api
 	reverse_proxy /api/* http://localhost:{$BACKEND_PORT:8080}
 

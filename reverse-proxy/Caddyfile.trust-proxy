@@ -1,11 +1,41 @@
+# Used when TRUST_PROXY=true, i.e. another reverse proxy sits in front of this
+# container. See the comments in reverse-proxy/Caddyfile for why there is no
+# Content-Security-Policy or Strict-Transport-Security here.
+(security_headers) {
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+	}
+}
+
+# Which upstream hops may set X-Forwarded-For.
+#
+# This was `0.0.0.0/8` through `0.0.0.0/0` - every address on the internet -
+# which meant Caddy believed whatever X-Forwarded-For a client sent and passed
+# the spoofed address to the backend, defeating the IP rate limiter and
+# poisoning the sign-in audit log. Narrowed to loopback and the private ranges,
+# which covers a proxy on the same host, in the same Docker network, or
+# elsewhere on a private LAN.
+#
+# If your proxy reaches this container from a public address, replace this with
+# that address alone - keep it as tight as your topology allows.
+(trusted_proxy_ranges) {
+	trusted_proxies 127.0.0.0/8 ::1/128 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 fe80::/10 fc00::/7
+}
+
 :3000 {
+	import security_headers
+
 	# Reverse proxy for /api
 	reverse_proxy /api/* http://localhost:{$BACKEND_PORT:8080} {
-		trusted_proxies 0.0.0.0/0
+		import trusted_proxy_ranges
 	}
 
 	# Reverse proxy for all other requests
 	reverse_proxy /* http://localhost:{$PORT:3333} {
-		trusted_proxies 0.0.0.0/0
+		import trusted_proxy_ranges
 	}
 }

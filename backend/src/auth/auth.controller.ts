@@ -40,7 +40,10 @@ export class AuthController {
   @Throttle({
     default: {
       limit: 20,
-      ttl: 5 * 60,
+      // Milliseconds. Was `5 * 60`, i.e. 20 requests per 300ms, which left
+      // sign-in, sign-up and password reset effectively unthrottled and open
+      // to credential brute-forcing.
+      ttl: 5 * 60 * 1000,
     },
   })
   async signUp(
@@ -66,7 +69,10 @@ export class AuthController {
   @Throttle({
     default: {
       limit: 20,
-      ttl: 5 * 60,
+      // Milliseconds. Was `5 * 60`, i.e. 20 requests per 300ms, which left
+      // sign-in, sign-up and password reset effectively unthrottled and open
+      // to credential brute-forcing.
+      ttl: 5 * 60 * 1000,
     },
   })
   @HttpCode(200)
@@ -92,7 +98,10 @@ export class AuthController {
   @Throttle({
     default: {
       limit: 20,
-      ttl: 5 * 60,
+      // Milliseconds. Was `5 * 60`, i.e. 20 requests per 300ms, which left
+      // sign-in, sign-up and password reset effectively unthrottled and open
+      // to credential brute-forcing.
+      ttl: 5 * 60 * 1000,
     },
   })
   @HttpCode(200)
@@ -115,7 +124,10 @@ export class AuthController {
   @Throttle({
     default: {
       limit: 20,
-      ttl: 5 * 60,
+      // Milliseconds. Was `5 * 60`, i.e. 20 requests per 300ms, which left
+      // sign-in, sign-up and password reset effectively unthrottled and open
+      // to credential brute-forcing.
+      ttl: 5 * 60 * 1000,
     },
   })
   @HttpCode(202)
@@ -127,7 +139,10 @@ export class AuthController {
   @Throttle({
     default: {
       limit: 20,
-      ttl: 5 * 60,
+      // Milliseconds. Was `5 * 60`, i.e. 20 requests per 300ms, which left
+      // sign-in, sign-up and password reset effectively unthrottled and open
+      // to credential brute-forcing.
+      ttl: 5 * 60 * 1000,
     },
   })
   @HttpCode(204)
@@ -178,6 +193,13 @@ export class AuthController {
 
     const isSecure = this.config.get("general.secureCookies");
     response.cookie("access_token", "", {
+      httpOnly: true,
+      sameSite: "lax",
+      maxAge: -1,
+      secure: isSecure,
+    });
+    response.cookie("session_expires_at", "", {
+      sameSite: "lax",
       maxAge: -1,
       secure: isSecure,
     });

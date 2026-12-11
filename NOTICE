@@ -1,0 +1,21 @@
+LuciRift Fileshare
+Copyright (c) 2026, LuciRift
+
+This product includes software developed as part of the following projects:
+
+1. Pingvin Share
+   Copyright (c) 2022, Elias Schneider
+   https://github.com/stonith404/pingvin-share
+   Licensed under the BSD 2-Clause License.
+
+2. OttrBox (a fork of Pingvin Share)
+   Modifications Copyright (c) 2025, A. Ottr - ShorkBytes
+   https://github.com/aottr/ottrbox
+   Licensed under the BSD 2-Clause License.
+
+LuciRift Fileshare is a fork of OttrBox. The full text of the BSD 2-Clause
+License, together with all applicable copyright notices, is reproduced in the
+LICENSE file in the root of this distribution.
+
+The LuciRift Fileshare name and logo are not covered by the BSD 2-Clause
+License and are not endorsements by the upstream authors.

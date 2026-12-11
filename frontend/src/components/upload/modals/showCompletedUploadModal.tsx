@@ -1,6 +1,6 @@
 import { Button, Stack, Text } from "@mantine/core";
 import { useModals } from "@mantine/modals";
-import { ModalsContextProps } from "@mantine/modals/lib/context";
+import { ModalsContextProps } from "../../../types/mantine.type";
 import moment from "moment";
 import { useRouter } from "next/router";
 import { FormattedMessage } from "react-intl";
@@ -41,12 +41,7 @@ const Body = ({ share }: { share: CompletedShare }) => {
       {share.notifyReverseShareCreator === true && (
         <Text
           size="sm"
-          sx={(theme) => ({
-            color:
-              theme.colorScheme === "dark"
-                ? theme.colors.gray[3]
-                : theme.colors.dark[4],
-          })}
+          c="light-dark(var(--mantine-color-dark-4), var(--mantine-color-gray-3))"
         >
           {t("upload.modal.completed.notified-reverse-share-creator")}
         </Text>

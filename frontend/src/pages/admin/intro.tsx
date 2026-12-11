@@ -21,33 +21,31 @@ const Intro = () => {
             <Logo height={80} width={80} />
           </Center>
           <Center>
-            <Title order={2}>Welcome to OttrBox</Title>
+            <Title order={2}>Welcome to LuciRift Fileshare</Title>
           </Center>
           <Text>
-            If you enjoy OttrBox please ⭐️ it on{" "}
+            Your instance is ready. A good next step is to set the application
+            URL and, if you want shares to be emailed, your SMTP details — both
+            live under the general and email configuration.
+          </Text>
+          <Text>
+            If you find LuciRift Fileshare useful, consider starring it on{" "}
             <Anchor
               target="_blank"
-              href="https://github.com/aottr/ottrbox"
+              rel="noopener noreferrer"
+              href="https://github.com/LuciRift/LuciRift-Share"
             >
               GitHub
-            </Anchor>{" "}
-            or{" "}
-            <Anchor
-              target="_blank"
-              href="https://github.com/sponsors/aottr"
-            >
-              buy me a coffee
-            </Anchor>{" "}
-            if you want to support my work.
+            </Anchor>
+            .
           </Text>
-          <Text>Enough talked, have fun with OttrBox!</Text>
-          <Text mt="lg">How to you want to continue?</Text>
+          <Text mt="lg">How do you want to continue?</Text>
           <Stack>
             <Button href="/admin/config/general" component={Link}>
               Customize configuration
             </Button>
             <Button href="/" component={Link} variant="light">
-              Explore OttrBox
+              Explore LuciRift Fileshare
             </Button>
           </Stack>
         </Stack>

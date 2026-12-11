@@ -27,9 +27,18 @@ const set = (key: string, value: string) => {
     localStorage.setItem("preferences", JSON.stringify(preferences));
   }
 };
+const remove = (key: string) => {
+  if (typeof window !== "undefined") {
+    const preferences = JSON.parse(localStorage.getItem("preferences") ?? "{}");
+    delete preferences[key];
+    localStorage.setItem("preferences", JSON.stringify(preferences));
+  }
+};
+
 const userPreferences = {
   get,
   set,
+  remove,
 };
 
 export default userPreferences;

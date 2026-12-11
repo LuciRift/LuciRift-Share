@@ -13,7 +13,7 @@ import * as fs from "fs/promises";
 import * as mime from "mime-types";
 import { ConfigService } from "src/config/config.service";
 import { PrismaService } from "src/prisma/prisma.service";
-import { validate as isValidUUID } from "uuid";
+import { isValidUUID } from "../utils/uuid.util";
 import { SHARE_DIRECTORY } from "../constants";
 import { Readable } from "stream";
 
@@ -148,8 +148,13 @@ export class LocalFileService {
   }
 
   async get(shareId: string, fileId: string) {
-    const fileMetaData = await this.prisma.file.findUnique({
-      where: { id: fileId },
+    // Scoped to the share. This used to look the file up by `fileId` alone,
+    // and file.controller.ts puts the result straight into Content-Disposition
+    // and Content-Length - so a visitor authorised for one share could read
+    // the filename and exact size of a file in any other share by quoting its
+    // id, even though the byte stream itself then failed.
+    const fileMetaData = await this.prisma.file.findFirst({
+      where: { id: fileId, shareId },
     });
 
     if (!fileMetaData) throw new NotFoundException("File not found");
@@ -171,8 +176,8 @@ export class LocalFileService {
   }
 
   async remove(shareId: string, fileId: string) {
-    const fileMetaData = await this.prisma.file.findUnique({
-      where: { id: fileId },
+    const fileMetaData = await this.prisma.file.findFirst({
+      where: { id: fileId, shareId },
     });
 
     if (!fileMetaData) throw new NotFoundException("File not found");
@@ -199,7 +204,14 @@ export class LocalFileService {
         `${SHARE_DIRECTORY}/${shareId}/archive.zip`,
       );
 
-      zipStream.on("error", (err) => {
+      zipStream.on("error", (err: NodeJS.ErrnoException) => {
+        // Defence in depth: the controller prepares the archive first, so
+        // reaching here means it was removed underneath us rather than never
+        // built - which is a 404, not a fault in the server.
+        if (err.code === "ENOENT") {
+          reject(new NotFoundException("Zip not found for this share"));
+          return;
+        }
         reject(new InternalServerErrorException(err));
       });
 

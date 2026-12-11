@@ -1,11 +1,8 @@
 import {
-  Box,
   Burger,
   Container,
-  createStyles,
   Group,
-  Header as MantineHeader,
-  MediaQuery,
+  Box,
   Paper,
   Stack,
   Text,
@@ -14,7 +11,7 @@ import {
 import { useDisclosure } from "@mantine/hooks";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { Fragment, ReactNode, useEffect, useState } from "react";
+import { Fragment, ReactNode } from "react";
 import useConfig from "../../hooks/config.hook";
 import useUser from "../../hooks/user.hook";
 import useTranslate from "../../hooks/useTranslate.hook";
@@ -40,11 +37,10 @@ const Header = () => {
 
   const [opened, toggleOpened] = useDisclosure(false);
 
-  const [currentRoute, setCurrentRoute] = useState("");
-
-  useEffect(() => {
-    setCurrentRoute(router.pathname);
-  }, [router.pathname]);
+  // Read straight from the router rather than mirroring it into state in an
+  // effect: that left currentRoute empty on the first render, so no nav link
+  // was highlighted until after hydration.
+  const currentRoute = router.pathname;
 
   const authenticatedLinks: NavLink[] = [
     {
@@ -112,33 +108,37 @@ const Header = () => {
     </>
   );
   return (
-    <MantineHeader height={HEADER_HEIGHT} mb={40} className={classes.root}>
+    <Box
+      component="header"
+      h={HEADER_HEIGHT}
+      mb={40}
+      className={classes.root}
+    >
       <Container className={classes.header}>
         <Link href="/" passHref>
           <Group>
             <Logo height={35} width={35} />
-            <Text weight={600}>{config.get("general.appName")}</Text>
+            <Text fw={600}>{config.get("general.appName")}</Text>
           </Group>
         </Link>
-        <Group spacing={5} className={classes.links}>
+        <Group gap={5} className={classes.links}>
           <Group>{items} </Group>
         </Group>
-        <MediaQuery largerThan="sm" styles={{ display: "none" }}>
-          <Burger
-            opened={opened}
-            onClick={() => toggleOpened.toggle()}
-            size="sm"
-          />
-        </MediaQuery>
+        <Burger
+          opened={opened}
+          onClick={() => toggleOpened.toggle()}
+          size="sm"
+          hiddenFrom="sm"
+        />
         <Transition transition="pop-top-right" duration={200} mounted={opened}>
           {(styles) => (
             <Paper className={classes.dropdown} withBorder style={styles}>
-              <Stack spacing={0}> {items}</Stack>
+              <Stack gap={0}> {items}</Stack>
             </Paper>
           )}
         </Transition>
       </Container>
-    </MantineHeader>
+    </Box>
   );
 };
 

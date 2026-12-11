@@ -55,7 +55,16 @@ export class OAuthController {
   ) {
     const state = nanoid(16);
     const url = await this.providers[provider].getAuthEndpoint(state);
-    response.cookie(`oauth_${provider}_state`, state, { sameSite: "lax" });
+    // The state value is a CSRF defence, so it must not be readable or
+    // writable from JavaScript, must not travel in clear when the deployment
+    // is served over TLS, and must not outlive the sign-in it belongs to.
+    // It previously carried only `sameSite`.
+    response.cookie(`oauth_${provider}_state`, state, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: this.config.get("general.secureCookies"),
+      maxAge: 10 * 60 * 1000,
+    });
     response.redirect(url);
   }
 

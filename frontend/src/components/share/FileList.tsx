@@ -84,13 +84,13 @@ const FileList = ({
         <thead>
           <tr>
             <th>
-              <Group spacing="xs">
+              <Group gap="xs">
                 <FormattedMessage id="share.table.name" />
                 <TableSortIcon sort={sort} setSort={setSort} property="name" />
               </Group>
             </th>
             <th>
-              <Group spacing="xs">
+              <Group gap="xs">
                 <FormattedMessage id="share.table.size" />
                 <TableSortIcon sort={sort} setSort={setSort} property="size" />
               </Group>
@@ -106,9 +106,10 @@ const FileList = ({
                 <td>{file.name}</td>
                 <td>{file.size ? byteToHumanSizeString(parseInt(file.size)) : "-"}</td>
                 <td>
-                  <Group position="right">
+                  <Group justify="flex-end">
                     {shareService.doesFileSupportPreview(file.name) && (
                       <ActionIcon
+                        aria-label={t("share.file.preview", { name: file.name })}
                         onClick={() =>
                           showFilePreviewModal(share.id, file, modals)
                         }
@@ -119,6 +120,7 @@ const FileList = ({
                     )}
                     {!share.hasPassword && (
                       <ActionIcon
+                        aria-label={t("share.file.copy-link", { name: file.name })}
                         size={25}
                         onClick={() => copyFileLink(file)}
                       >
@@ -126,6 +128,7 @@ const FileList = ({
                       </ActionIcon>
                     )}
                     <ActionIcon
+                      aria-label={t("share.file.download", { name: file.name })}
                       size={25}
                       onClick={async () => {
                         await shareService.downloadFile(share.id, file.id);
