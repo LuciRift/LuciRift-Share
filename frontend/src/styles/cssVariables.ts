@@ -71,12 +71,6 @@ const resolver: CSSVariablesResolver = () => ({
     "--lr-elevation-xl": ELEVATION.light.xl,
 
     "--lr-gradient-brand": GRADIENT.brand,
-
-    // Mantine's stock dimmed grey is 3.3:1 on white, under the 4.5:1 body-text
-    // minimum. Translucent surfaces make that worse, so secondary copy and
-    // input placeholders are darkened to clear the threshold on glass too.
-    "--mantine-color-dimmed": "#5f6672",
-    "--mantine-color-placeholder": "#5f6672",
   },
 
   dark: {
@@ -105,11 +99,6 @@ const resolver: CSSVariablesResolver = () => ({
     "--lr-elevation-xl": ELEVATION.dark.xl,
 
     "--lr-gradient-brand": GRADIENT.brandDark,
-
-    // Same reasoning in reverse: lifted off gray.5 so dimmed copy stays
-    // legible once a glass panel raises the surface behind it.
-    "--mantine-color-dimmed": "#aeb6c2",
-    "--mantine-color-placeholder": "#aeb6c2",
   },
 });
 

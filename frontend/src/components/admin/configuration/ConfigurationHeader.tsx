@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Dispatch, SetStateAction } from "react";
 import { FormattedMessage } from "react-intl";
 import useConfig from "../../../hooks/config.hook";
+import useTranslate from "../../../hooks/useTranslate.hook";
 import Logo from "../../Logo";
 
 /**
@@ -19,6 +20,7 @@ const ConfigurationHeader = ({
   setIsMobileNavBarOpened: Dispatch<SetStateAction<boolean>>;
 }) => {
   const config = useConfig();
+  const t = useTranslate();
 
   return (
     <div
@@ -39,10 +41,17 @@ const ConfigurationHeader = ({
         size="sm"
         mr="xl"
         hiddenFrom="sm"
-        aria-label={config.get("general.appName")}
+        aria-label={t(
+          isMobileNavBarOpened ? "navbar.menu.close" : "navbar.menu.open",
+        )}
       />
       <Group justify="space-between" w="100%">
-        <Link href="/" passHref>
+        <Link
+          href="/"
+          passHref
+          aria-label={config.get("general.appName") || "Home"}
+          style={{ display: "flex", alignItems: "center", minHeight: 44 }}
+        >
           <Group gap="sm">
             <Logo height={32} width={32} glow />
             <Text

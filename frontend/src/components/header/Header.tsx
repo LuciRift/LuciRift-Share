@@ -122,7 +122,11 @@ const Header = () => {
         className={cx(classes.bar, { [classes.barScrolled]: scroll.y > 8 })}
       >
         <Container size="lg" className={classes.inner}>
-          <Link href="/" className={classes.brand}>
+          <Link
+            href="/"
+            className={classes.brand}
+            aria-label={config.get("general.appName") || "Home"}
+          >
             <Logo height={34} width={34} glow />
             <Text className={cx(classes.brandName, "lr-brand-name")}>
               {config.get("general.appName")}

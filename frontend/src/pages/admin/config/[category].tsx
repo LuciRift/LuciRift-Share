@@ -199,7 +199,7 @@ export default function AppShellDemo() {
                             />
                           </Title>
                           {configVariable.experimental && (
-                            <Badge color="yellow" size="sm" variant="outline">
+                            <Badge color="yellow" size="sm" variant="light">
                               Beta
                             </Badge>
                           )}

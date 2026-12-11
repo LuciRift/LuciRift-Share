@@ -78,6 +78,101 @@ const GlobalStyle = ({ fonts }: { fonts: GlobalFonts }) => {
         },
 
         /* ------------------------------------------------------------------
+         * Colour corrections
+         *
+         * These override Mantine's own values rather than adding new ones, so
+         * they cannot live in the CSS-variables resolver: Mantine ships these
+         * declarations in its stylesheet, and whether the resolver's <style>
+         * wins depends on injection order. `html:root[...]` outranks Mantine's
+         * `:root[...]` on specificity, so the result does not depend on order.
+         *
+         * Each value is here because it failed a measured contrast check, not
+         * for taste:
+         *   dimmed/placeholder - gray.6 is 3.32:1 on white, under the 4.5:1
+         *     minimum for body text, and every secondary line uses it.
+         *   *-light-color - the `light` variant's text sits on a pale tint of
+         *     its own hue, so the stock shade 6 lands near 3:1. Shade 9 clears
+         *     4.5:1 for grey, red, green and the brand. Amber cannot: no shade
+         *     in Mantine's yellow or orange ramp reaches 4.5:1 on its own tint
+         *     (orange.9 peaks at 3.96), so those two get an explicit dark
+         *     value instead.
+         * ------------------------------------------------------------------ */
+
+        "html:root[data-mantine-color-scheme=\"light\"]": {
+          "--mantine-color-dimmed": "#5f6672",
+          "--mantine-color-placeholder": "#5f6672",
+          "--mantine-color-gray-light-color": "var(--mantine-color-gray-8)",
+          "--mantine-color-red-light-color": "var(--mantine-color-red-9)",
+          "--mantine-color-green-light-color": "var(--mantine-color-green-9)",
+          "--mantine-color-lucirift-light-color":
+            "var(--mantine-color-lucirift-9)",
+          "--mantine-color-yellow-light-color": "#7a4f00",
+          "--mantine-color-orange-light-color": "#8a3d00",
+          "--lr-danger-text": "var(--mantine-color-red-9)",
+        },
+
+        "html:root[data-mantine-color-scheme=\"dark\"]": {
+          "--mantine-color-dimmed": "#aeb6c2",
+          "--mantine-color-placeholder": "#aeb6c2",
+          "--lr-danger-text": "var(--mantine-color-red-4)",
+          "--mantine-color-anchor": "var(--mantine-color-lucirift-3)",
+        },
+
+        /* ------------------------------------------------------------------
+         * Touch targets
+         *
+         * 44x44 minimum. Controls that can afford it grow to meet it; the
+         * icon buttons in table rows keep their 34px visual size and get an
+         * invisible hit area instead, which is the only way to hold the row
+         * height down without putting the real target out of reach.
+         *
+         * `overflow: visible` is load-bearing: Mantine sets `overflow: hidden`
+         * on these roots, which clips the ::after back to the element's own
+         * box and silently undoes the whole thing.
+         * ------------------------------------------------------------------ */
+
+        ".mantine-Button-root:not([data-compact])": {
+          minHeight: "var(--lr-touch-target)",
+        },
+
+        [[
+          ".mantine-Input-input:not(textarea)",
+          ".mantine-PasswordInput-innerInput",
+          ".mantine-Tabs-tab",
+        ].join(", ")]: {
+          minHeight: "var(--lr-touch-target)",
+        },
+
+        /*
+         * Badge labels ship at 9-10px in Mantine's smaller sizes, which is
+         * below what any of this app's chips should render at. The floor is
+         * set here rather than by chasing `size` props, so badges added later
+         * inherit it.
+         */
+        ".mantine-Badge-label": {
+          fontSize: "max(11px, var(--badge-fz))",
+          textTransform: "none",
+          letterSpacing: "0.01em",
+        },
+
+        ".mantine-Switch-track": {
+          position: "relative",
+          overflow: "visible",
+
+          "&::after": {
+            content: "\"\"",
+            position: "absolute",
+            top: "50%",
+            left: "50%",
+            transform: "translate(-50%, -50%)",
+            minWidth: TOUCH_TARGET,
+            minHeight: TOUCH_TARGET,
+            width: "100%",
+            height: "100%",
+          },
+        },
+
+        /* ------------------------------------------------------------------
          * Focus
          *
          * Glassmorphism carries a conditional accessibility rating, and
@@ -216,8 +311,13 @@ const GlobalStyle = ({ fonts }: { fonts: GlobalFonts }) => {
          * icon. The visible control stays 34px (`size="lg"` from the theme),
          * which is what suits a table row.
          */
-        ".mantine-ActionIcon-root": {
+        [[
+          ".mantine-ActionIcon-root",
+          ".mantine-PasswordInput-visibilityToggle",
+          ".mantine-Burger-root",
+        ].join(", ")]: {
           position: "relative",
+          overflow: "visible",
           transition:
             "transform var(--lr-duration-instant) var(--lr-ease-out), background-color var(--lr-duration-fast) var(--lr-ease-standard)",
 

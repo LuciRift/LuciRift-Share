@@ -90,10 +90,16 @@ const Upload = ({
     enabled: isUploading,
   });
 
-  const enableRecipientRetrieval = !isReverseShare
-    && config.get("email.enableShareEmailRecipients")
-    && config.get("email.enableShareEmailPastRecipients")
-    && !!user;
+  // `config.get` is typed `any` and yields undefined for a key the instance
+  // has not stored, so this chain produced undefined rather than false and
+  // React Query rejected it ("Expected enabled to be a boolean"), taking the
+  // page down with it. Pre-existing; the cast is what the && chain needs.
+  const enableRecipientRetrieval = Boolean(
+    !isReverseShare &&
+      config.get("email.enableShareEmailRecipients") &&
+      config.get("email.enableShareEmailPastRecipients") &&
+      user,
+  );
 
   const { data: pastRecipients } = useQuery({
     queryKey: ["share.pastRecipients"],

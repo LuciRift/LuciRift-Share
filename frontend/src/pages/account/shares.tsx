@@ -87,7 +87,10 @@ const MyShares = () => {
       labelText: t("account.shares.table.id"),
       primary: true,
       render: (share) => (
-        <Group gap="xs" wrap="nowrap">
+        // Wrapping is deliberate: on a phone the share ID already takes two
+        // lines, and holding the badge on the same line ellipsed it to
+        // "Password protect...".
+        <Group gap="xs">
           <Text size="sm" fw={600} className="lr-mono lr-break-token">
             {share.id}
           </Text>
@@ -98,10 +101,10 @@ const MyShares = () => {
               says it in words.
             */
             <Badge
-              size="xs"
+              size="sm"
               variant="light"
-              color="orange"
-              leftSection={<TbLock size={10} />}
+              color="lucirift"
+              leftSection={<TbLock size={11} />}
             >
               {t("account.shares.table.password-protected")}
             </Badge>
@@ -113,7 +116,8 @@ const MyShares = () => {
       key: "name",
       label: t("account.shares.table.name"),
       labelText: t("account.shares.table.name"),
-      render: (share) => <Text size="sm">{share.name}</Text>,
+      render: (share) =>
+        share.name ? <Text size="sm">{share.name}</Text> : null,
     },
     {
       key: "views",

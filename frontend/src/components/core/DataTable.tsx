@@ -4,6 +4,15 @@ import { useMediaQuery } from "@mantine/hooks";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import TableSortIcon, { type TableSort } from "./SortIcon";
 
+/**
+ * Row action icons are 34px of visible control carrying a 44px hit area
+ * (global.style.tsx). A 10px gutter makes the pitch exactly 44, so the hit
+ * areas tile edge to edge instead of overlapping their neighbour - which is
+ * what a 4px gutter did, putting part of every icon's target inside the next
+ * icon's.
+ */
+const ACTION_GAP = 10;
+
 export type DataColumn<T> = {
   /** Stable key, also used as the sort property when `sortable` is set. */
   key: string;
@@ -41,6 +50,11 @@ const useStyles = createStyles((theme) => ({
     justifyContent: "space-between",
     gap: theme.spacing.sm,
     minWidth: 0,
+  },
+
+  cardActions: {
+    paddingTop: theme.spacing.sm,
+    borderTop: "1px solid var(--lr-glass-border)",
   },
 }));
 
@@ -120,25 +134,42 @@ const DataTable = <T,>({
       <Stack gap="sm">
         {rows.map((row) => (
           <Box key={rowKey(row)} className={classes.card}>
-            <Group justify="space-between" wrap="nowrap" align="flex-start">
-              <Box style={{ minWidth: 0, fontWeight: 600 }}>
-                {primary.render(row)}
-              </Box>
-              {actions && <Group gap={4}>{actions(row)}</Group>}
-            </Group>
+            {/*
+              The actions sit on their own row at the foot of the card rather
+              than beside the title. Four 44px targets cannot share a 375px
+              line with a wrapping share ID: they wrapped three-and-one and
+              pushed the title into a narrow column.
+            */}
+            <Box style={{ minWidth: 0, fontWeight: 600 }}>
+              {primary.render(row)}
+            </Box>
 
             <Stack gap={6} mt="sm">
-              {rest.map((column) => (
-                <div key={column.key} className={classes.field}>
-                  <Text size="xs" c="dimmed" style={{ flexShrink: 0 }}>
-                    {column.label}
-                  </Text>
-                  <Text size="sm" ta="right" style={{ minWidth: 0 }}>
-                    {column.render(row)}
-                  </Text>
-                </div>
-              ))}
+              {rest.map((column) => {
+                const value = column.render(row);
+                // A label with nothing beside it is noise on a card, where
+                // there is no column to keep alignment with.
+                if (value === null || value === undefined || value === "") {
+                  return null;
+                }
+                return (
+                  <div key={column.key} className={classes.field}>
+                    <Text size="xs" c="dimmed" style={{ flexShrink: 0 }}>
+                      {column.label}
+                    </Text>
+                    <Text size="sm" ta="right" style={{ minWidth: 0 }}>
+                      {value}
+                    </Text>
+                  </div>
+                );
+              })}
             </Stack>
+
+            {actions && (
+              <Group gap={ACTION_GAP} mt="sm" className={classes.cardActions}>
+                {actions(row)}
+              </Group>
+            )}
           </Box>
         ))}
       </Stack>
@@ -216,7 +247,7 @@ const DataTable = <T,>({
                   ))}
                   {actions && (
                     <Table.Td>
-                      <Group gap={4} justify="flex-end" wrap="nowrap">
+                      <Group gap={ACTION_GAP} justify="flex-end" wrap="nowrap">
                         {actions(row)}
                       </Group>
                     </Table.Td>

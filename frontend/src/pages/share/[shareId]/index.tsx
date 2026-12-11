@@ -175,7 +175,7 @@ const Share = ({ shareId }: { shareId: string }) => {
           <Group gap="xs">
             <Badge
               variant="light"
-              color="orange"
+              color="lucirift"
               leftSection={<TbLock size={12} />}
             >
               {t("share.info.password-protected")}

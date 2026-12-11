@@ -46,7 +46,7 @@ const SettingsSection = ({
       </ThemeIcon>
 
       <Box style={{ minWidth: 0 }}>
-        <Title order={4} c={danger ? "red" : undefined}>
+        <Title order={4} c={danger ? "var(--lr-danger-text)" : undefined}>
           {title}
         </Title>
         {description && (

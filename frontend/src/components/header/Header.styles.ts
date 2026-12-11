@@ -1,5 +1,5 @@
 import { createStyles } from "@mantine/emotion";
-import { HEADER_HEIGHT } from "../../styles/tokens";
+import { HEADER_HEIGHT, TOUCH_TARGET } from "../../styles/tokens";
 
 export { HEADER_HEIGHT };
 
@@ -51,7 +51,12 @@ export const useStyles = createStyles((theme, _, u) => ({
     alignItems: "center",
     gap: theme.spacing.sm,
     borderRadius: theme.radius.md,
-    minWidth: 0,
+    // The 34px mark alone is under the touch minimum; the link box carries
+    // the target, so the mark keeps its size. The width matters below `xs`,
+    // where the app name is hidden and the mark is all that is left.
+    minHeight: TOUCH_TARGET,
+    minWidth: TOUCH_TARGET,
+    justifyContent: "flex-start",
 
     "&:hover .lr-brand-name": {
       color: `var(--mantine-color-${theme.primaryColor}-filled)`,
@@ -62,6 +67,10 @@ export const useStyles = createStyles((theme, _, u) => ({
     fontFamily: "var(--font-display), var(--font-body), sans-serif",
     fontWeight: 700,
     letterSpacing: "-0.02em",
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
     transition: "color var(--lr-duration-fast) var(--lr-ease-standard)",
 
     [u.smallerThan("xs")]: {
@@ -107,10 +116,15 @@ export const useStyles = createStyles((theme, _, u) => ({
    * from the keyboard at all.
    */
   link: {
-    display: "block",
+    // A 44px pill rather than a 33px one: these are the primary navigation
+    // targets and they have a 64px bar to sit in, so the touch minimum costs
+    // nothing here.
+    display: "inline-flex",
+    alignItems: "center",
+    minHeight: TOUCH_TARGET,
     position: "relative",
     lineHeight: 1,
-    padding: "9px 14px",
+    padding: "0 16px",
     borderRadius: 999,
     textDecoration: "none",
     cursor: "pointer",

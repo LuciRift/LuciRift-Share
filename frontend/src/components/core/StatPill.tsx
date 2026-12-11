@@ -13,7 +13,12 @@ const useStyles = createStyles((theme) => ({
     border: "1px solid var(--lr-glass-border)",
     fontSize: theme.fontSizes.xs,
     lineHeight: 1.4,
-    whiteSpace: "nowrap",
+    maxWidth: "100%",
+    // Short metrics stay on one line because they are short, not because
+    // they are forced to: a long value wraps inside the pill instead of
+    // pushing the document wider than the viewport.
+    whiteSpace: "normal",
+    overflowWrap: "anywhere",
   },
 
   icon: {
