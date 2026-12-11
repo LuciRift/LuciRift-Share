@@ -1,21 +1,28 @@
 /** @type {import('next').NextConfig} */
-const { version } = require('./package.json');
+const { version } = require("./package.json");
 
-const withPWA = require("next-pwa")({
-  dest: "public",
-  disable: process.env.NODE_ENV === "development",
-  reloadOnOnline: false,
-  runtimeCaching: [
-    {
-      urlPattern: /^https?.*/,
-      handler: 'NetworkOnly',
-    },
-  ],
-  reloadOnOnline: false,
-});
-
-module.exports = withPWA({
-  output: "standalone", env: {
+module.exports = {
+  output: "standalone",
+  env: {
     VERSION: version,
   },
-});
+  reactStrictMode: true,
+  // Don't advertise the framework version to every visitor.
+  poweredByHeader: false,
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
+          },
+        ],
+      },
+    ];
+  },
+};

@@ -59,6 +59,18 @@ function App({ Component, pageProps }: AppProps) {
     setRoute(router.pathname);
   }, [router.pathname]);
 
+  // Register the service worker. next-pwa used to inject this; it was removed
+  // because it is unmaintained and pulled in a vulnerable build chain. The
+  // worker caches nothing - it exists so the app stays installable.
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production") return;
+    if (!("serviceWorker" in navigator)) return;
+
+    navigator.serviceWorker.register("/sw.js").catch(() => {
+      // Installability is a nice-to-have; never surface this to the user.
+    });
+  }, []);
+
   useEffect(() => {
     const interval = setInterval(
       async () => await authService.refreshAccessToken(),

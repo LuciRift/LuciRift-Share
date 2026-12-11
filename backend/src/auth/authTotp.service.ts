@@ -6,7 +6,7 @@ import {
 } from "@nestjs/common";
 import { User } from "@prisma/client";
 import { authenticator, totp } from "otplib";
-import * as qrcode from "qrcode-svg";
+import qrcode from "qrcode-svg";
 import { ConfigService } from "src/config/config.service";
 import { PrismaService } from "src/prisma/prisma.service";
 import { AuthService } from "./auth.service";
@@ -64,16 +64,19 @@ export class AuthTotpService {
   }
 
   async enableTotp(user: User, password: string) {
-    if (!this.authService.verifyPassword(user, password))
+    // `verifyPassword` is async: without `await` the condition was
+    // `!Promise`, which is always false, so the password was never actually
+    // checked. A stolen session alone was enough to seize a user's 2FA.
+    if (!(await this.authService.verifyPassword(user, password)))
       throw new ForbiddenException("Invalid password");
 
     // Check if we have a secret already
-    const { totpVerified } = await this.prisma.user.findUnique({
+    const existing = await this.prisma.user.findUnique({
       where: { id: user.id },
       select: { totpVerified: true },
     });
 
-    if (totpVerified) {
+    if (existing?.totpVerified) {
       throw new BadRequestException("TOTP is already enabled");
     }
 
@@ -82,10 +85,11 @@ export class AuthTotpService {
 
     const otpURL = totp.keyuri(user.username || user.email, issuer, secret);
 
+    // `totpEnabled` is only set once `verifyTotp` succeeds - enrolment that
+    // is started but never confirmed must not change the account's state.
     await this.prisma.user.update({
       where: { id: user.id },
       data: {
-        totpEnabled: true,
         totpSecret: secret,
       },
     });
@@ -106,7 +110,7 @@ export class AuthTotpService {
   }
 
   async verifyTotp(user: User, password: string, code: string) {
-    if (!this.authService.verifyPassword(user, password))
+    if (!(await this.authService.verifyPassword(user, password)))
       throw new ForbiddenException("Invalid password");
 
     const { totpSecret } = await this.prisma.user.findUnique({
@@ -118,15 +122,14 @@ export class AuthTotpService {
       throw new BadRequestException("TOTP is not in progress");
     }
 
-    const expected = authenticator.generate(totpSecret);
-
-    if (code !== expected) {
+    if (!authenticator.check(code, totpSecret)) {
       throw new BadRequestException("Invalid code");
     }
 
     await this.prisma.user.update({
       where: { id: user.id },
       data: {
+        totpEnabled: true,
         totpVerified: true,
       },
     });
@@ -135,7 +138,7 @@ export class AuthTotpService {
   }
 
   async disableTotp(user: User, password: string, code: string) {
-    if (!this.authService.verifyPassword(user, password))
+    if (!(await this.authService.verifyPassword(user, password)))
       throw new ForbiddenException("Invalid password");
 
     const { totpSecret } = await this.prisma.user.findUnique({
@@ -147,9 +150,7 @@ export class AuthTotpService {
       throw new BadRequestException("TOTP is not enabled");
     }
 
-    const expected = authenticator.generate(totpSecret);
-
-    if (code !== expected) {
+    if (!authenticator.check(code, totpSecret)) {
       throw new BadRequestException("Invalid code");
     }
 

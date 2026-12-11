@@ -1,7 +1,7 @@
 import {
   Body,
   Controller,
-  FileTypeValidator,
+  MaxFileSizeValidator,
   Get,
   Param,
   ParseFilePipe,
@@ -22,7 +22,10 @@ import { ConfigDTO } from "./dto/config.dto";
 import { TestEmailDTO } from "./dto/testEmail.dto";
 import UpdateConfigDTO from "./dto/updateConfig.dto";
 import { LogoService } from "./logo.service";
+import { PngFileValidator } from "./validator/pngFile.validator";
 import { NoCacheInterceptor } from "./interceptor/no-cache.interceptor";
+
+const LOGO_MAX_SIZE_BYTES = 10 * 1024 * 1024;
 
 @Controller("configs")
 @UseInterceptors(NoCacheInterceptor)
@@ -67,7 +70,12 @@ export class ConfigController {
   async uploadLogo(
     @UploadedFile(
       new ParseFilePipe({
-        validators: [new FileTypeValidator({ fileType: "image/png" })],
+        validators: [
+          // Cap the upload before it is decoded, and verify the bytes rather
+          // than the client-declared MIME type.
+          new MaxFileSizeValidator({ maxSize: LOGO_MAX_SIZE_BYTES }),
+          new PngFileValidator(),
+        ],
       }),
     )
     file: Express.Multer.File,

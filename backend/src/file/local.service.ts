@@ -13,7 +13,7 @@ import * as fs from "fs/promises";
 import * as mime from "mime-types";
 import { ConfigService } from "src/config/config.service";
 import { PrismaService } from "src/prisma/prisma.service";
-import { validate as isValidUUID } from "uuid";
+import { isValidUUID } from "../utils/uuid.util";
 import { SHARE_DIRECTORY } from "../constants";
 import { Readable } from "stream";
 

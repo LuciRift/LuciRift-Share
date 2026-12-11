@@ -8,7 +8,7 @@ import { NestFactory, Reflector } from "@nestjs/core";
 import { NestExpressApplication } from "@nestjs/platform-express";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import * as bodyParser from "body-parser";
-import * as cookieParser from "cookie-parser";
+import cookieParser from "cookie-parser";
 import { NextFunction, Request, Response } from "express";
 import * as fs from "fs";
 import { AppModule } from "./app.module";
@@ -18,6 +18,7 @@ import {
   LOG_LEVEL_AVAILABLE,
   LOG_LEVEL_DEFAULT,
   LOG_LEVEL_ENV,
+  TRUST_PROXY,
 } from "./constants";
 
 function generateNestJsLogLevels(): LogLevel[] {
@@ -56,7 +57,7 @@ async function bootstrap() {
   });
 
   app.use(cookieParser());
-  app.set("trust proxy", true);
+  app.set("trust proxy", TRUST_PROXY);
 
   await fs.promises.mkdir(`${DATA_DIRECTORY}/uploads/_temp`, {
     recursive: true,
