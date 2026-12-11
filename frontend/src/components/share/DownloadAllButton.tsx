@@ -1,4 +1,5 @@
 import { Button } from "@mantine/core";
+import { TbDownload } from "react-icons/tb";
 import { useEffect, useState } from "react";
 import { FormattedMessage } from "react-intl";
 import useTranslate from "../../hooks/useTranslate.hook";
@@ -39,7 +40,8 @@ const DownloadAllButton = ({ shareId }: { shareId: string }) => {
 
   return (
     <Button
-      variant="outline"
+      size="md"
+      leftSection={<TbDownload size={17} />}
       loading={isLoading}
       onClick={() => {
         if (!isZipReady) {

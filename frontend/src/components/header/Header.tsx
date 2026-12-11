@@ -1,14 +1,14 @@
 import {
+  Box,
   Burger,
   Container,
   Group,
-  Box,
   Paper,
   Stack,
   Text,
   Transition,
 } from "@mantine/core";
-import { useDisclosure } from "@mantine/hooks";
+import { useDisclosure, useWindowScroll } from "@mantine/hooks";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { Fragment, ReactNode } from "react";
@@ -36,6 +36,7 @@ const Header = () => {
   const t = useTranslate();
 
   const [opened, toggleOpened] = useDisclosure(false);
+  const [scroll] = useWindowScroll();
 
   // Read straight from the router rather than mirroring it into state in an
   // effect: that left currentRoute empty on the first render, so no nav link
@@ -45,7 +46,7 @@ const Header = () => {
   const authenticatedLinks: NavLink[] = [
     {
       link: "/upload",
-      icon: <TbUpload size={14} />,
+      icon: <TbUpload size={15} />,
       label: t("navbar.upload"),
     },
     {
@@ -66,7 +67,7 @@ const Header = () => {
   if (config.get("share.allowUnauthenticatedShares")) {
     unauthenticatedLinks.unshift({
       link: "/upload",
-      icon: <TbUpload size={14} />,
+      icon: <TbUpload size={15} />,
       label: t("navbar.upload"),
     });
   }
@@ -84,19 +85,26 @@ const Header = () => {
     });
 
   const { classes, cx } = useStyles();
+
   const items = (
     <>
       {(user ? authenticatedLinks : unauthenticatedLinks).map((link, i) => {
         if (link.component) {
           return <Fragment key={i}>{link.component}</Fragment>;
         }
+
+        const isActive = currentRoute == link.link;
+
         return (
           <Link
             key={i}
             href={link.link ?? ""}
-            onClick={() => toggleOpened.toggle()}
+            onClick={() => toggleOpened.close()}
+            // Conveys the current page to assistive tech, which the styled
+            // pill alone does not.
+            aria-current={isActive ? "page" : undefined}
             className={cx(classes.link, {
-              [classes.linkActive]: currentRoute == link.link,
+              [classes.linkActive]: isActive,
               [classes.withIcon]: !!link.icon,
             })}
           >
@@ -107,39 +115,48 @@ const Header = () => {
       })}
     </>
   );
+
   return (
-    <Box
-      component="header"
-      h={HEADER_HEIGHT}
-      mb={40}
-      className={classes.root}
-    >
-      <Container className={classes.header}>
-        <Link href="/" passHref>
-          <Group>
-            <Logo height={35} width={35} />
-            <Text fw={600}>{config.get("general.appName")}</Text>
+    <Box component="header" className={classes.root} mb={40}>
+      <div
+        className={cx(classes.bar, { [classes.barScrolled]: scroll.y > 8 })}
+      >
+        <Container size="lg" className={classes.inner}>
+          <Link href="/" className={classes.brand}>
+            <Logo height={34} width={34} glow />
+            <Text className={cx(classes.brandName, "lr-brand-name")}>
+              {config.get("general.appName")}
+            </Text>
+          </Link>
+
+          <Group gap={4} className={classes.links}>
+            {items}
           </Group>
-        </Link>
-        <Group gap={5} className={classes.links}>
-          <Group>{items} </Group>
-        </Group>
-        <Burger
-          opened={opened}
-          onClick={() => toggleOpened.toggle()}
-          size="sm"
-          hiddenFrom="sm"
-        />
-        <Transition transition="pop-top-right" duration={200} mounted={opened}>
-          {(styles) => (
-            <Paper className={classes.dropdown} withBorder style={styles}>
-              <Stack gap={0}> {items}</Stack>
-            </Paper>
-          )}
-        </Transition>
-      </Container>
+
+          <Burger
+            opened={opened}
+            onClick={() => toggleOpened.toggle()}
+            size="sm"
+            hiddenFrom="sm"
+            aria-label={t(opened ? "navbar.menu.close" : "navbar.menu.open")}
+          />
+
+          <Transition
+            transition="pop-top-right"
+            duration={200}
+            mounted={opened}
+          >
+            {(styles) => (
+              <Paper className={classes.dropdown} withBorder style={styles}>
+                <Stack gap={0}>{items}</Stack>
+              </Paper>
+            )}
+          </Transition>
+        </Container>
+      </div>
     </Box>
   );
 };
 
+export { HEADER_HEIGHT };
 export default Header;

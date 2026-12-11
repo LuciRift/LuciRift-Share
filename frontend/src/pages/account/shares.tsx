@@ -1,26 +1,27 @@
-import {
-  ActionIcon,
-  Box,
-  Button,
-  Center,
-  Group,
-  Space,
-  Stack,
-  Table,
-  Text,
-  Title,
-} from "@mantine/core";
+import { ActionIcon, Badge, Button, Group, Text, Tooltip } from "@mantine/core";
 import { useClipboard } from "@mantine/hooks";
 import { useModals } from "@mantine/modals";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import moment from "moment";
 import Link from "next/link";
-import { TbEdit, TbInfoCircle, TbLink, TbLock, TbTrash } from "react-icons/tb";
+import {
+  TbAlertTriangle,
+  TbEdit,
+  TbInfoCircle,
+  TbInfinity,
+  TbLink,
+  TbLock,
+  TbLinkOff,
+  TbTrash,
+} from "react-icons/tb";
 import { FormattedMessage } from "react-intl";
 import Meta from "../../components/Meta";
 import showShareInformationsModal from "../../components/account/showShareInformationsModal";
 import showShareLinkModal from "../../components/account/showShareLinkModal";
 import CenterLoader from "../../components/core/CenterLoader";
+import DataTable, { type DataColumn } from "../../components/core/DataTable";
+import EmptyState from "../../components/core/EmptyState";
+import PageHeader from "../../components/core/PageHeader";
 import useConfig from "../../hooks/config.hook";
 import useTranslate from "../../hooks/useTranslate.hook";
 import shareService from "../../services/share.service";
@@ -38,7 +39,7 @@ const MyShares = () => {
     data: shares,
     isLoading,
     isError,
-    refetch
+    refetch,
   } = useQuery<MyShare[]>({
     queryKey: ["myShares"],
     queryFn: shareService.getMyShares,
@@ -55,174 +56,225 @@ const MyShares = () => {
     },
   });
 
+  const copyShareLink = (shareId: string) => {
+    if (window.isSecureContext) {
+      clipboard.copy(`${config.get("general.appUrl")}/s/${shareId}`);
+      toast.success(t("common.notify.copied-link"));
+    } else {
+      showShareLinkModal(modals, shareId);
+    }
+  };
+
   if (isError) {
     return (
-      <Center style={{ height: "70vh" }}>
-        <Stack align="center">
-          <Title order={3} size={100}>
-            {t("error.description")}
-          </Title>
-          <Text mt="xl" size="lg">
-            {t("error.msg.default")}
-          </Text>
+      <EmptyState
+        icon={<TbAlertTriangle size={34} />}
+        title={t("error.description")}
+        description={t("error.msg.default")}
+        action={
           <Button onClick={() => refetch()} variant="light">
             <FormattedMessage id="common.button.retry" />
           </Button>
-        </Stack>
-      </Center>
+        }
+      />
     );
   }
 
-  if (isLoading || !shares) return <CenterLoader />;
+  const columns: DataColumn<MyShare>[] = [
+    {
+      key: "id",
+      label: t("account.shares.table.id"),
+      labelText: t("account.shares.table.id"),
+      primary: true,
+      render: (share) => (
+        <Group gap="xs" wrap="nowrap">
+          <Text size="sm" fw={600} className="lr-mono lr-break-token">
+            {share.id}
+          </Text>
+          {share.security.passwordProtected && (
+            /*
+              This was a bare orange padlock glyph with a title attribute -
+              a state signalled by colour and a hover tooltip only. A badge
+              says it in words.
+            */
+            <Badge
+              size="xs"
+              variant="light"
+              color="orange"
+              leftSection={<TbLock size={10} />}
+            >
+              {t("account.shares.table.password-protected")}
+            </Badge>
+          )}
+        </Group>
+      ),
+    },
+    {
+      key: "name",
+      label: t("account.shares.table.name"),
+      labelText: t("account.shares.table.name"),
+      render: (share) => <Text size="sm">{share.name}</Text>,
+    },
+    {
+      key: "views",
+      label: t("account.shares.table.visitors"),
+      labelText: t("account.shares.table.visitors"),
+      align: "right",
+      nowrap: true,
+      render: (share) => (
+        <Text size="sm" className="lr-mono">
+          {share.security.maxViews ? (
+            <FormattedMessage
+              id="account.shares.table.visitor-count"
+              values={{
+                count: share.views,
+                max: share.security.maxViews,
+              }}
+            />
+          ) : (
+            share.views
+          )}
+        </Text>
+      ),
+    },
+    {
+      key: "expiration",
+      label: t("account.shares.table.expiresAt"),
+      labelText: t("account.shares.table.expiresAt"),
+      nowrap: true,
+      render: (share) =>
+        moment(share.expiration).unix() === 0 ? (
+          <Badge
+            size="sm"
+            variant="light"
+            color="gray"
+            leftSection={<TbInfinity size={11} />}
+          >
+            <FormattedMessage id="account.shares.table.expiry-never" />
+          </Badge>
+        ) : (
+          <Tooltip label={moment(share.expiration).format("LLL")}>
+            <Text size="sm" c="dimmed">
+              {moment(share.expiration).fromNow()}
+            </Text>
+          </Tooltip>
+        ),
+    },
+  ];
 
   return (
     <>
       <Meta title={t("account.shares.title")} />
-      <Title mb={30} order={3}>
-        <FormattedMessage id="account.shares.title" />
-      </Title>
-      {shares.length == 0 ? (
-        <Center style={{ height: "70vh" }}>
-          <Stack align="center" gap={10}>
-            <Title order={3}>
-              <FormattedMessage id="account.shares.title.empty" />
-            </Title>
-            <Text>
-              <FormattedMessage id="account.shares.description.empty" />
-            </Text>
-            <Space h={5} />
-            <Button component={Link} href="/upload" variant="light">
-              <FormattedMessage id="account.shares.button.create" />
-            </Button>
-          </Stack>
-        </Center>
+
+      <PageHeader
+        title={<FormattedMessage id="account.shares.title" />}
+        description={<FormattedMessage id="account.shares.description" />}
+        actions={
+          <Button component={Link} href="/upload" variant="light">
+            <FormattedMessage id="account.shares.button.create" />
+          </Button>
+        }
+      />
+
+      {isLoading || !shares ? (
+        <CenterLoader label={t("account.shares.title")} />
       ) : (
-        <Box sx={{ display: "block", overflowX: "auto" }}>
-          <Table>
-            <thead>
-              <tr>
-                <th>
-                  <FormattedMessage id="account.shares.table.id" />
-                </th>
-                <th>
-                  <FormattedMessage id="account.shares.table.name" />
-                </th>
-                <th>
-                  <FormattedMessage id="account.shares.table.visitors" />
-                </th>
-                <th>
-                  <FormattedMessage id="account.shares.table.expiresAt" />
-                </th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {shares.map((share) => (
-                <tr key={share.id}>
-                  <td>
-                    <Group gap="xs">
-                      {share.id}{" "}
-                      {share.security.passwordProtected && (
-                        <TbLock
-                          color="orange"
-                          title={t("account.shares.table.password-protected")}
-                        />
-                      )}
-                    </Group>
-                  </td>
-                  <td>{share.name}</td>
-                  <td>
-                    {share.security.maxViews ? (
-                      <FormattedMessage
-                        id="account.shares.table.visitor-count"
-                        values={{
-                          count: share.views,
-                          max: share.security.maxViews,
-                        }}
-                      />
-                    ) : (
-                      share.views
-                    )}
-                  </td>
-                  <td>
-                    {moment(share.expiration).unix() === 0 ? (
-                      <FormattedMessage id="account.shares.table.expiry-never" />
-                    ) : (
-                      moment(share.expiration).format("LLL")
-                    )}
-                  </td>
-                  <td>
-                    <Group justify="flex-end">
-                      <Link href={`/share/${share.id}/edit`}>
-                        <ActionIcon color="orange" variant="light" size={25}>
-                          <TbEdit />
-                        </ActionIcon>
-                      </Link>
-                      <ActionIcon
-                        color="blue"
-                        variant="light"
-                        size={25}
-                        onClick={() => {
-                          showShareInformationsModal(
-                            modals,
-                            share,
-                            parseInt(config.get("share.maxSize")),
-                          );
-                        }}
-                      >
-                        <TbInfoCircle />
-                      </ActionIcon>
-                      <ActionIcon
-                        color="lucirift"
-                        variant="light"
-                        size={25}
-                        onClick={() => {
-                          if (window.isSecureContext) {
-                            clipboard.copy(
-                              `${config.get("general.appUrl")}/s/${share.id}`,
-                            );
-                            toast.success(t("common.notify.copied-link"));
-                          } else {
-                            showShareLinkModal(modals, share.id);
-                          }
-                        }}
-                      >
-                        <TbLink />
-                      </ActionIcon>
-                      <ActionIcon
-                        color="red"
-                        variant="light"
-                        size={25}
-                        onClick={() => {
-                          modals.openConfirmModal({
-                            title: t("account.shares.modal.delete.title", {
-                              share: share.id,
-                            }),
-                            children: (
-                              <Text size="sm">
-                                <FormattedMessage id="account.shares.modal.delete.description" />
-                              </Text>
-                            ),
-                            confirmProps: {
-                              color: "red",
-                            },
-                            labels: {
-                              confirm: t("common.button.delete"),
-                              cancel: t("common.button.cancel"),
-                            },
-                            onConfirm: () => deleteShareMutation.mutate(share.id),
-                          });
-                        }}
-                      >
-                        <TbTrash />
-                      </ActionIcon>
-                    </Group>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        </Box>
+        <DataTable<MyShare>
+          columns={columns}
+          rows={shares}
+          rowKey={(share) => share.id}
+          actionsLabel={t("common.table.actions")}
+          empty={
+            <EmptyState
+              icon={<TbLinkOff size={34} />}
+              title={t("account.shares.title.empty")}
+              description={t("account.shares.description.empty")}
+              action={
+                <Button component={Link} href="/upload" variant="light">
+                  <FormattedMessage id="account.shares.button.create" />
+                </Button>
+              }
+            />
+          }
+          actions={(share) => (
+            <>
+              {/*
+                These four controls were icon-only ActionIcons with no
+                aria-label at all, so each announced as an unnamed button -
+                four identical "button" stops per row. The share/FileList
+                already labelled its actions; the pattern just was not
+                applied here.
+              */}
+              <Tooltip label={t("account.shares.table.edit", { share: share.id })}>
+                <ActionIcon
+                  component={Link}
+                  href={`/share/${share.id}/edit`}
+                  color="orange"
+                  variant="light"
+                  aria-label={t("account.shares.table.edit", { share: share.id })}
+                >
+                  <TbEdit size={17} />
+                </ActionIcon>
+              </Tooltip>
+
+              <Tooltip label={t("account.shares.table.info", { share: share.id })}>
+                <ActionIcon
+                  color="blue"
+                  variant="light"
+                  aria-label={t("account.shares.table.info", { share: share.id })}
+                  onClick={() =>
+                    showShareInformationsModal(
+                      modals,
+                      share,
+                      parseInt(config.get("share.maxSize")),
+                    )
+                  }
+                >
+                  <TbInfoCircle size={17} />
+                </ActionIcon>
+              </Tooltip>
+
+              <Tooltip label={t("account.shares.table.copy", { share: share.id })}>
+                <ActionIcon
+                  color="lucirift"
+                  variant="light"
+                  aria-label={t("account.shares.table.copy", { share: share.id })}
+                  onClick={() => copyShareLink(share.id)}
+                >
+                  <TbLink size={17} />
+                </ActionIcon>
+              </Tooltip>
+
+              <Tooltip label={t("account.shares.table.delete", { share: share.id })}>
+                <ActionIcon
+                  color="red"
+                  variant="light"
+                  aria-label={t("account.shares.table.delete", { share: share.id })}
+                  onClick={() => {
+                    modals.openConfirmModal({
+                      title: t("account.shares.modal.delete.title", {
+                        share: share.id,
+                      }),
+                      children: (
+                        <Text size="sm">
+                          <FormattedMessage id="account.shares.modal.delete.description" />
+                        </Text>
+                      ),
+                      confirmProps: { color: "red" },
+                      labels: {
+                        confirm: t("common.button.delete"),
+                        cancel: t("common.button.cancel"),
+                      },
+                      onConfirm: () => deleteShareMutation.mutate(share.id),
+                    });
+                  }}
+                >
+                  <TbTrash size={17} />
+                </ActionIcon>
+              </Tooltip>
+            </>
+          )}
+        />
       )}
     </>
   );

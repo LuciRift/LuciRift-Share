@@ -1,9 +1,7 @@
 import {
   Button,
-  Container,
   Group,
-  List,
-  rgba,
+  SimpleGrid,
   Text,
   ThemeIcon,
   Title,
@@ -12,75 +10,94 @@ import { createStyles } from "@mantine/emotion";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useEffect, useMemo } from "react";
-import { TbCheck } from "react-icons/tb";
+import { TbArrowRight, TbBrandGithub, TbInfinity, TbServerBolt, TbShieldLock } from "react-icons/tb";
 import { FormattedMessage } from "react-intl";
 import Logo from "../components/Logo";
 import Meta from "../components/Meta";
+import GlassCard from "../components/core/GlassCard";
 import useUser from "../hooks/user.hook";
 import useConfig from "../hooks/config.hook";
+import useTranslate from "../hooks/useTranslate.hook";
 
 const useStyles = createStyles((theme, _, u) => ({
-  inner: {
+  hero: {
     display: "flex",
+    alignItems: "center",
     justifyContent: "space-between",
-    paddingTop: `calc(${theme.spacing.md} * 4)`,
-    paddingBottom: `calc(${theme.spacing.md} * 4)`,
+    gap: `calc(${theme.spacing.xl} * 2)`,
+    paddingTop: `calc(${theme.spacing.xl} * 2)`,
+    paddingBottom: `calc(${theme.spacing.xl} * 2)`,
+
+    [u.smallerThan("md")]: {
+      flexDirection: "column-reverse",
+      gap: theme.spacing.xl,
+      paddingTop: theme.spacing.xl,
+      textAlign: "center",
+    },
   },
 
   content: {
-    maxWidth: 480,
-    marginRight: `calc(${theme.spacing.md} * 3)`,
+    maxWidth: 520,
 
     [u.smallerThan("md")]: {
       maxWidth: "100%",
-      marginRight: 0,
     },
   },
 
   title: {
-    color: theme.black,
-
-    [u.dark]: {
-      color: theme.white,
-    },
-    fontSize: 44,
-    lineHeight: 1.2,
-    fontWeight: 900,
-
-    [u.smallerThan("xs")]: {
-      fontSize: 28,
-    },
+    fontSize: "clamp(2.25rem, 6vw, 3.5rem)",
+    lineHeight: 1.08,
+    fontWeight: 800,
+    letterSpacing: "-0.03em",
   },
 
-  control: {
-    [u.smallerThan("xs")]: {
-      flex: 1,
-    },
-  },
-
-  image: {
-    [u.smallerThan("md")]: {
-      display: "none",
-    },
-  },
-
+  /**
+   * The gradient headline. `background-clip: text` needs a transparent fill,
+   * and the fallback `color` underneath covers browsers that do not support
+   * it - without it the words would disappear entirely rather than degrade.
+   */
   highlight: {
-    position: "relative",
-    backgroundColor: theme.colors[theme.primaryColor][0],
-    borderRadius: theme.radius.sm,
-    padding: "4px 12px",
+    color: `var(--mantine-color-${theme.primaryColor}-filled)`,
+    backgroundImage: "var(--lr-gradient-brand)",
+    WebkitBackgroundClip: "text",
+    backgroundClip: "text",
+    WebkitTextFillColor: "transparent",
+  },
 
-    [u.dark]: {
-      backgroundColor: rgba(theme.colors[theme.primaryColor][6], 0.55),
+  logoFrame: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: 220,
+    height: 220,
+    flexShrink: 0,
+    borderRadius: "28%",
+
+    [u.smallerThan("md")]: {
+      width: 136,
+      height: 136,
     },
+  },
+
+  feature: {
+    padding: theme.spacing.lg,
+    textAlign: "left",
   },
 }));
+
+const FEATURES = [
+  { key: "a", icon: TbServerBolt },
+  { key: "b", icon: TbShieldLock },
+  { key: "c", icon: TbInfinity },
+] as const;
 
 export default function Home() {
   const { classes } = useStyles();
   const { refreshUser } = useUser();
   const router = useRouter();
   const config = useConfig();
+  const t = useTranslate();
+
   // config.get throws when a variable is missing, which is the only reason
   // this is not read inline. Registration is assumed to be open in that case,
   // as it was before.
@@ -108,87 +125,78 @@ export default function Home() {
   return (
     <>
       <Meta title="Home" />
-      <Container>
-        <div className={classes.inner}>
-          <div className={classes.content}>
-            <Title className={classes.title}>
-              <FormattedMessage
-                id="home.title"
-                values={{
-                  h: (chunks) => (
-                    <span className={classes.highlight}>{chunks}</span>
-                  ),
-                }}
-              />
-            </Title>
-            <Text c="dimmed" mt="md">
-              <FormattedMessage id="home.description" />
-            </Text>
 
-            <List
-              mt={30}
-              spacing="sm"
-              size="sm"
-              icon={
-                <ThemeIcon size={20} radius="xl">
-                  <TbCheck size={12} />
-                </ThemeIcon>
-              }
+      <div className={classes.hero}>
+        <div className={classes.content}>
+          <Title className={classes.title}>
+            <FormattedMessage
+              id="home.title"
+              values={{
+                h: (chunks) => (
+                  <span className={classes.highlight}>{chunks}</span>
+                ),
+              }}
+            />
+          </Title>
+
+          <Text c="dimmed" mt="lg" size="lg" className="lr-prose">
+            <FormattedMessage id="home.description" />
+          </Text>
+
+          <Group mt="xl" justify="inherit">
+            <Button
+              component={Link}
+              href={getButtonHref()}
+              radius="xl"
+              size="lg"
+              rightSection={<TbArrowRight size={18} />}
             >
-              <List.Item>
-                <div>
-                  <b>
-                    <FormattedMessage id="home.bullet.a.name" />
-                  </b>{" "}
-                  - <FormattedMessage id="home.bullet.a.description" />
-                </div>
-              </List.Item>
-              <List.Item>
-                <div>
-                  <b>
-                    <FormattedMessage id="home.bullet.b.name" />
-                  </b>{" "}
-                  - <FormattedMessage id="home.bullet.b.description" />
-                </div>
-              </List.Item>
-              <List.Item>
-                <div>
-                  <b>
-                    <FormattedMessage id="home.bullet.c.name" />
-                  </b>{" "}
-                  - <FormattedMessage id="home.bullet.c.description" />
-                </div>
-              </List.Item>
-            </List>
+              <FormattedMessage id="home.button.start" />
+            </Button>
 
-            <Group mt={30}>
-              <Button
-                component={Link}
-                href={getButtonHref()}
-                radius="xl"
-                size="md"
-                className={classes.control}
-              >
-                <FormattedMessage id="home.button.start" />
-              </Button>
-              <Button
-                component={Link}
-                href="https://github.com/LuciRift/LuciRift-Share"
-                target="_blank"
-                variant="default"
-                radius="xl"
-                size="md"
-                className={classes.control}
-              >
-                <FormattedMessage id="home.button.source" />
-              </Button>
-            </Group>
-          </div>
-          <Group className={classes.image} align="center">
-            <Logo width={200} height={200} />
+            <Button
+              component={Link}
+              href="https://github.com/LuciRift/LuciRift-Share"
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="default"
+              radius="xl"
+              size="lg"
+              leftSection={<TbBrandGithub size={18} />}
+            >
+              <FormattedMessage id="home.button.source" />
+            </Button>
           </Group>
         </div>
-      </Container>
+
+        <GlassCard className={classes.logoFrame} radius="xl">
+          <Logo width={132} height={132} glow />
+        </GlassCard>
+      </div>
+
+      {/*
+        The three selling points were a bullet list with a tick beside each.
+        As cards they carry the same copy but read as product features rather
+        than a changelog, and each gets its own icon instead of three
+        identical ticks.
+      */}
+      <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="lg" pb="xl">
+        {FEATURES.map(({ key, icon: Icon }) => (
+          <GlassCard key={key} className={classes.feature} radius="lg">
+            <ThemeIcon size={42} radius="md" variant="light" aria-hidden="true">
+              <Icon size={22} />
+            </ThemeIcon>
+
+            <Text fw={700} mt="md" size="md">
+              {t(`home.bullet.${key}.name`)}
+            </Text>
+
+            <Text c="dimmed" size="sm" mt={6}>
+              {t(`home.bullet.${key}.description`)}
+            </Text>
+          </GlassCard>
+        ))}
+      </SimpleGrid>
     </>
   );
 }

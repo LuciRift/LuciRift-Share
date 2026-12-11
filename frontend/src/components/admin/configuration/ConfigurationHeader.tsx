@@ -1,4 +1,4 @@
-import { Burger, Button, Group, Text, useMantineTheme } from "@mantine/core";
+import { Burger, Button, Group, Text } from "@mantine/core";
 import Link from "next/link";
 import { Dispatch, SetStateAction } from "react";
 import { FormattedMessage } from "react-intl";
@@ -19,7 +19,7 @@ const ConfigurationHeader = ({
   setIsMobileNavBarOpened: Dispatch<SetStateAction<boolean>>;
 }) => {
   const config = useConfig();
-  const theme = useMantineTheme();
+
   return (
     <div
       style={{
@@ -27,21 +27,33 @@ const ConfigurationHeader = ({
         alignItems: "center",
         height: "100%",
         padding: "0 var(--mantine-spacing-md)",
+        background: "var(--lr-glass-bg)",
+        backdropFilter: "blur(var(--lr-blur))",
+        WebkitBackdropFilter: "blur(var(--lr-blur))",
+        borderBottom: "1px solid var(--lr-glass-border)",
       }}
     >
       <Burger
         opened={isMobileNavBarOpened}
         onClick={() => setIsMobileNavBarOpened((o) => !o)}
         size="sm"
-        color={theme.colors.gray[6]}
         mr="xl"
         hiddenFrom="sm"
+        aria-label={config.get("general.appName")}
       />
       <Group justify="space-between" w="100%">
         <Link href="/" passHref>
-          <Group>
-            <Logo height={35} width={35} />
-            <Text fw={600}>{config.get("general.appName")}</Text>
+          <Group gap="sm">
+            <Logo height={32} width={32} glow />
+            <Text
+              fw={700}
+              style={{
+                fontFamily: "var(--font-display), var(--font-body), sans-serif",
+                letterSpacing: "-0.02em",
+              }}
+            >
+              {config.get("general.appName")}
+            </Text>
           </Group>
         </Link>
         <Button

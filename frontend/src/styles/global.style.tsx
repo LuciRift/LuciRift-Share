@@ -1,40 +1,383 @@
-import { Global, getHelpers } from "@mantine/emotion";
+import { Global } from "@mantine/emotion";
+import { PROSE_WIDTH, TOUCH_TARGET } from "./tokens";
 
 /**
- * `Global` moved from @mantine/core to @mantine/emotion in Mantine 7, and
- * `theme.colorScheme` went with it - the scheme is a data attribute on the
- * document now, which is what the `dark` selector resolves to.
+ * The Aurora Glass appearance layer.
  *
- * Unlike createStyles and sx, Global's callback is handed only the theme, so
- * the selector helpers are fetched explicitly. They are the same helpers the
- * other two receive as their last argument.
+ * Written against Mantine's documented static classes
+ * (`.mantine-{Component}-{selector}`) and its `data-*` attributes, both of
+ * which are a supported styling surface. Doing it here rather than through a
+ * `styles` callback per component in the theme means each surface is declared
+ * once, reads top to bottom, and resolves through the CSS variables published
+ * by cssVariables.ts - so light and dark can never disagree.
+ *
+ * `Global` comes from @mantine/emotion (it moved out of @mantine/core in
+ * Mantine 7) and is handed only the theme, so the scheme-dependent values are
+ * taken from custom properties instead of a `u.dark` branch.
  */
-const GlobalStyle = () => {
+export type GlobalFonts = {
+  display: string;
+  body: string;
+  mono: string;
+};
+
+/**
+ * `fonts` carries the family names next/font generated at build time.
+ *
+ * They are declared on `:root` rather than applied through next/font's
+ * `.variable` class on a wrapper element - the documented "without a wrapper"
+ * approach for the Pages Router. It matters here because Mantine declares
+ * `--mantine-font-family` on `:root` in terms of `var(--font-body)`: if that
+ * variable only existed on an inner element, the declaration would be invalid
+ * at computed-value time on `:root` and every component would silently fall
+ * back to the system font.
+ */
+const GlobalStyle = ({ fonts }: { fonts: GlobalFonts }) => {
   return (
     <Global
-      styles={(theme) => {
-        const u = getHelpers(theme);
+      styles={(theme) => ({
+        ":root": {
+          "--font-display": fonts.display,
+          "--font-body": fonts.body,
+          "--font-mono": fonts.mono,
+        },
 
-        return {
-          a: {
-            color: "inherit",
-            textDecoration: "none",
+        /* ------------------------------------------------------------------
+         * Base
+         * ------------------------------------------------------------------ */
+
+        "*, *::before, *::after": {
+          boxSizing: "border-box",
+        },
+
+        html: {
+          /* Keeps anchored content clear of the floating header. */
+          scrollPaddingTop: "calc(var(--lr-header-height) + 1rem)",
+          WebkitTextSizeAdjust: "100%",
+        },
+
+        /**
+         * `body` is deliberately left transparent so the html background
+         * shows through: the aurora lives on its own fixed layer
+         * (AuroraBackground), never on body. That keeps the backdrop out of
+         * the page's scroll and stacking context, and it keeps body's computed
+         * background-color at the plain scheme surface - which
+         * e2e/04-theme.spec.ts pins to rgb(255, 255, 255) in light mode.
+         */
+        body: {
+          minHeight: "100vh",
+          fontFeatureSettings: "\"cv11\", \"ss01\"",
+          textRendering: "optimizeLegibility",
+          WebkitFontSmoothing: "antialiased",
+          MozOsxFontSmoothing: "grayscale",
+        },
+
+        a: {
+          color: "inherit",
+          textDecoration: "none",
+        },
+
+        /* ------------------------------------------------------------------
+         * Focus
+         *
+         * Glassmorphism carries a conditional accessibility rating, and
+         * `visible-focus` is one of its stated requirements. A 2px ring with
+         * an offset meets the WCAG 2.2 focus-appearance guidance; nothing in
+         * the app is allowed to remove it.
+         * ------------------------------------------------------------------ */
+
+        ":focus-visible": {
+          outline: `2px solid ${theme.colors.lucirift[4]}`,
+          outlineOffset: 2,
+          borderRadius: theme.radius.sm,
+        },
+
+        /* Mantine draws its own ring on these, so avoid doubling up. */
+        ".mantine-Button-root:focus-visible, .mantine-ActionIcon-root:focus-visible":
+          {
+            outlineOffset: 3,
           },
-          "table.md, table.md th:nth-of-type(odd), table.md td:nth-of-type(odd)":
-            {
-              background: "rgba(220, 220, 220, 0.5)",
 
-              [u.dark]: {
-                background: "rgba(50, 50, 50, 0.5)",
-              },
+        /* ------------------------------------------------------------------
+         * Long tokens
+         *
+         * File names, share IDs and share URLs are unbroken strings that force
+         * horizontal overflow otherwise - flagged as a high-severity layout
+         * fault. `anywhere` is scoped to these helpers rather than applied to
+         * all prose, where it would break ordinary words.
+         * ------------------------------------------------------------------ */
+
+        ".lr-break-token": {
+          minInlineSize: 0,
+          overflowWrap: "anywhere",
+        },
+
+        ".lr-truncate": {
+          minInlineSize: 0,
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+        },
+
+        ".lr-mono": {
+          fontFamily: theme.fontFamilyMonospace,
+          fontVariantNumeric: "tabular-nums",
+          letterSpacing: "-0.01em",
+        },
+
+        ".lr-prose": {
+          maxWidth: PROSE_WIDTH,
+          lineHeight: 1.65,
+        },
+
+        /* ------------------------------------------------------------------
+         * Glass surfaces
+         *
+         * The sheen is a 1px gradient on the top edge, which is what reads as
+         * a light source catching the panel. `isolation` keeps the ::before
+         * from escaping into a parent's blend context.
+         * ------------------------------------------------------------------ */
+
+        ".lr-glass": {
+          position: "relative",
+          isolation: "isolate",
+          background: "var(--lr-glass-bg)",
+          backdropFilter: "blur(var(--lr-blur))",
+          WebkitBackdropFilter: "blur(var(--lr-blur))",
+          border: "1px solid var(--lr-glass-border)",
+          boxShadow: "var(--lr-elevation-md)",
+
+          "&::before": {
+            content: "\"\"",
+            position: "absolute",
+            insetInline: 0,
+            top: 0,
+            height: 1,
+            background:
+              "linear-gradient(90deg, transparent, var(--lr-glass-sheen), transparent)",
+            pointerEvents: "none",
+          },
+        },
+
+        ".lr-glass-strong": {
+          background: "var(--lr-glass-bg-solid)",
+          backdropFilter: "blur(var(--lr-blur-strong))",
+          WebkitBackdropFilter: "blur(var(--lr-blur-strong))",
+        },
+
+        /** Hover lift. Transform and shadow only - never width or height. */
+        ".lr-lift": {
+          transition:
+            "transform var(--lr-duration-fast) var(--lr-ease-out), box-shadow var(--lr-duration-fast) var(--lr-ease-out), border-color var(--lr-duration-fast) var(--lr-ease-out)",
+
+          "&:hover": {
+            transform: "translateY(-2px)",
+            boxShadow: "var(--lr-elevation-lg)",
+            borderColor: "var(--lr-glass-sheen)",
+          },
+
+          "&:active": {
+            transform: "translateY(0)",
+          },
+        },
+
+        /* ------------------------------------------------------------------
+         * Mantine component polish
+         * ------------------------------------------------------------------ */
+
+        /**
+         * Filled buttons keep their solid background-color - the glow is a
+         * box-shadow. e2e/04-theme.spec.ts reads the computed
+         * background-color of the submit button and requires exactly
+         * rgb(0, 49, 138), so a gradient fill here would fail the suite.
+         */
+        ".mantine-Button-root": {
+          fontWeight: 600,
+          letterSpacing: "-0.01em",
+          transition:
+            "transform var(--lr-duration-instant) var(--lr-ease-out), box-shadow var(--lr-duration-fast) var(--lr-ease-out), background-color var(--lr-duration-fast) var(--lr-ease-standard)",
+
+          "&:active:not(:disabled)": {
+            transform: "translateY(1px)",
+          },
+
+          "&[data-variant=\"filled\"]": {
+            boxShadow: "var(--lr-glow-primary)",
+
+            "&:hover:not(:disabled)": {
+              boxShadow: "var(--lr-glow-primary-hover)",
+              transform: "translateY(-1px)",
             },
-          "table.md td": {
-            paddingLeft: "0.5em",
-            paddingRight: "0.5em",
           },
-        };
-      }}
+        },
+
+        /**
+         * Expands the hit area to the 44x44 minimum without enlarging the
+         * icon. The visible control stays 34px (`size="lg"` from the theme),
+         * which is what suits a table row.
+         */
+        ".mantine-ActionIcon-root": {
+          position: "relative",
+          transition:
+            "transform var(--lr-duration-instant) var(--lr-ease-out), background-color var(--lr-duration-fast) var(--lr-ease-standard)",
+
+          "&::after": {
+            content: "\"\"",
+            position: "absolute",
+            top: "50%",
+            left: "50%",
+            transform: "translate(-50%, -50%)",
+            minWidth: TOUCH_TARGET,
+            minHeight: TOUCH_TARGET,
+            width: "100%",
+            height: "100%",
+          },
+
+          "&:hover:not(:disabled)": {
+            transform: "scale(1.06)",
+          },
+
+          "&:active:not(:disabled)": {
+            transform: "scale(0.96)",
+          },
+        },
+
+        /* Inputs: a calmer resting state, brand ring on focus. */
+        ".mantine-TextInput-input, .mantine-PasswordInput-input, .mantine-NumberInput-input, .mantine-Textarea-input, .mantine-Select-input, .mantine-TagsInput-input, .mantine-MultiSelect-input":
+          {
+            transition:
+              "border-color var(--lr-duration-fast) var(--lr-ease-standard), box-shadow var(--lr-duration-fast) var(--lr-ease-standard), background-color var(--lr-duration-fast) var(--lr-ease-standard)",
+
+            "&:focus, &:focus-within": {
+              borderColor: `var(--mantine-color-${theme.primaryColor}-filled)`,
+              boxShadow: "0 0 0 3px var(--lr-focus-ring)",
+            },
+          },
+
+        ".mantine-InputWrapper-label": {
+          fontWeight: 600,
+          marginBottom: "0.35rem",
+        },
+
+        /* Tables. The header row is a tinted, slightly sticky band. */
+        ".mantine-Table-thead": {
+          background: "var(--lr-glass-bg-subtle)",
+        },
+
+        ".mantine-Table-th": {
+          fontWeight: 600,
+          fontSize: theme.fontSizes.xs,
+          textTransform: "uppercase",
+          letterSpacing: "0.04em",
+          color: "var(--mantine-color-dimmed)",
+          whiteSpace: "nowrap",
+        },
+
+        ".mantine-Table-tr": {
+          transition:
+            "background-color var(--lr-duration-fast) var(--lr-ease-standard)",
+        },
+
+        /* Modals get the strong glass treatment. */
+        ".mantine-Modal-content, .mantine-Modal-header": {
+          background: "var(--lr-glass-bg-solid)",
+          backdropFilter: "blur(var(--lr-blur-strong))",
+          WebkitBackdropFilter: "blur(var(--lr-blur-strong))",
+        },
+
+        ".mantine-Modal-content": {
+          border: "1px solid var(--lr-glass-border)",
+          boxShadow: "var(--lr-elevation-xl)",
+        },
+
+        ".mantine-Modal-title": {
+          fontFamily: "var(--font-display), var(--font-body), sans-serif",
+          fontSize: theme.fontSizes.lg,
+          fontWeight: 700,
+        },
+
+        ".mantine-Menu-dropdown, .mantine-Popover-dropdown": {
+          background: "var(--lr-glass-bg-solid)",
+          backdropFilter: "blur(var(--lr-blur))",
+          WebkitBackdropFilter: "blur(var(--lr-blur))",
+          border: "1px solid var(--lr-glass-border)",
+        },
+
+        ".mantine-Notification-root": {
+          background: "var(--lr-glass-bg-solid)",
+          backdropFilter: "blur(var(--lr-blur))",
+          WebkitBackdropFilter: "blur(var(--lr-blur))",
+          border: "1px solid var(--lr-glass-border)",
+          boxShadow: "var(--lr-elevation-lg)",
+        },
+
+        ".mantine-Tabs-tab": {
+          fontWeight: 600,
+          transition:
+            "color var(--lr-duration-fast) var(--lr-ease-standard), border-color var(--lr-duration-fast) var(--lr-ease-standard)",
+        },
+
+        /* ------------------------------------------------------------------
+         * Markdown blocks (imprint / privacy pages)
+         *
+         * Replaces hardcoded rgba(220,220,220,0.5) / rgba(50,50,50,0.5), which
+         * bypassed the theme entirely and had to be kept in sync by hand.
+         * ------------------------------------------------------------------ */
+
+        "table.md": {
+          borderCollapse: "collapse",
+          width: "100%",
+        },
+
+        "table.md th, table.md td": {
+          padding: "0.5rem 0.75rem",
+          border: "1px solid var(--lr-glass-border)",
+        },
+
+        "table.md th:nth-of-type(odd), table.md td:nth-of-type(odd)": {
+          background: "var(--lr-glass-bg-subtle)",
+        },
+
+        /* ------------------------------------------------------------------
+         * Motion
+         *
+         * `reduced-motion` is the fourth requirement of the glass style. The
+         * aurora stops drifting, reveals land instantly, and transitions
+         * collapse - but nothing disappears, so no information is lost.
+         * ------------------------------------------------------------------ */
+
+        "@keyframes lr-rise": {
+          from: { opacity: 0, transform: "translateY(12px)" },
+          to: { opacity: 1, transform: "translateY(0)" },
+        },
+
+        "@keyframes lr-drift": {
+          "0%, 100%": { transform: "translate3d(0, 0, 0) scale(1)" },
+          "33%": { transform: "translate3d(3%, -4%, 0) scale(1.06)" },
+          "66%": { transform: "translate3d(-3%, 3%, 0) scale(0.97)" },
+        },
+
+        "@keyframes lr-shimmer": {
+          from: { backgroundPosition: "-200% 0" },
+          to: { backgroundPosition: "200% 0" },
+        },
+
+        ".lr-rise": {
+          animation:
+            "lr-rise var(--lr-duration-slow) var(--lr-ease-spring) both",
+        },
+
+        "@media (prefers-reduced-motion: reduce)": {
+          "*, *::before, *::after": {
+            animationDuration: "0.01ms !important",
+            animationIterationCount: "1 !important",
+            transitionDuration: "0.01ms !important",
+            scrollBehavior: "auto !important",
+          },
+        },
+      })}
     />
   );
 };
+
 export default GlobalStyle;

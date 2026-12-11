@@ -1,22 +1,28 @@
 import {
   Badge,
   Button,
-  Center,
   Container,
   Group,
-  Paper,
   PasswordInput,
   Stack,
   Tabs,
   Text,
   TextInput,
-  Title,
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { yupResolver } from "mantine-form-yup-resolver";
 import { useModals } from "@mantine/modals";
 import { useEffect, useState } from "react";
-import { TbAuth2Fa } from "react-icons/tb";
+import {
+  TbAlertTriangle,
+  TbAuth2Fa,
+  TbKey,
+  TbLanguage,
+  TbPalette,
+  TbShieldLock,
+  TbSocial,
+  TbUser,
+} from "react-icons/tb";
 import { FormattedMessage } from "react-intl";
 import * as yup from "yup";
 import Meta from "../../components/Meta";
@@ -29,6 +35,8 @@ import authService from "../../services/auth.service";
 import userService from "../../services/user.service";
 import { getOAuthIcon, getOAuthUrl, unlinkOAuth } from "../../utils/oauth.util";
 import toast from "../../utils/toast.util";
+import PageHeader from "../../components/core/PageHeader";
+import SettingsSection from "../../components/core/SettingsSection";
 
 const Account = () => {
   const [oauth, setOAuth] = useState<string[]>([]);
@@ -135,17 +143,23 @@ const Account = () => {
   return (
     <>
       <Meta title={t("account.title")} />
-      <Container size="sm">
-        <Title order={3} mb="xs">
-          <FormattedMessage id="account.title" />
-        </Title>
-        <Paper withBorder p="xl">
-          <Title order={5} mb="xs">
-            <FormattedMessage id="account.card.info.title" />
-            {user?.isLdap ? (
-              <Badge style={{ marginLeft: "1em" }}>LDAP</Badge>
-            ) : null}
-          </Title>
+      <Container size="sm" px={0}>
+        <PageHeader
+          title={<FormattedMessage id="account.title" />}
+          description={<FormattedMessage id="account.description" />}
+        />
+
+        <Stack gap="lg">
+        <SettingsSection
+          icon={<TbUser size={20} />}
+          title={
+            <Group gap="xs">
+              <FormattedMessage id="account.card.info.title" />
+              {user?.isLdap ? <Badge size="sm">LDAP</Badge> : null}
+            </Group>
+          }
+          description={<FormattedMessage id="account.card.info.description" />}
+        >
           <form
             onSubmit={accountForm.onSubmit((values) =>
               userService
@@ -177,12 +191,16 @@ const Account = () => {
               )}
             </Stack>
           </form>
-        </Paper>
+        </SettingsSection>
+
         {user?.isLdap ? null : (
-          <Paper withBorder p="xl" mt="lg">
-            <Title order={5} mb="xs">
-              <FormattedMessage id="account.card.password.title" />
-            </Title>
+          <SettingsSection
+            icon={<TbKey size={20} />}
+            title={<FormattedMessage id="account.card.password.title" />}
+            description={
+              <FormattedMessage id="account.card.password.description" />
+            }
+          >
             <form
               onSubmit={passwordForm.onSubmit((values) =>
                 authService
@@ -217,14 +235,15 @@ const Account = () => {
                 </Group>
               </Stack>
             </form>
-          </Paper>
+          </SettingsSection>
         )}
-        {oauth.length > 0 && (
-          <Paper withBorder p="xl" mt="lg">
-            <Title order={5} mb="xs">
-              <FormattedMessage id="account.card.oauth.title" />
-            </Title>
 
+        {oauth.length > 0 && (
+          <SettingsSection
+            icon={<TbSocial size={20} />}
+            title={<FormattedMessage id="account.card.oauth.title" />}
+            description={<FormattedMessage id="account.card.oauth.description" />}
+          >
             <Tabs defaultValue={oauth[0] || ""}>
               <Tabs.List>
                 {oauth.map((provider) => (
@@ -287,13 +306,16 @@ const Account = () => {
                 </Tabs.Panel>
               ))}
             </Tabs>
-          </Paper>
+          </SettingsSection>
         )}
-        <Paper withBorder p="xl" mt="lg">
-          <Title order={5} mb="xs">
-            <FormattedMessage id="account.card.security.title" />
-          </Title>
 
+        <SettingsSection
+          icon={<TbShieldLock size={20} />}
+          title={<FormattedMessage id="account.card.security.title" />}
+          description={
+            <FormattedMessage id="account.card.security.description" />
+          }
+        >
           <Tabs defaultValue="totp">
             <Tabs.List>
               <Tabs.Tab value="totp" leftSection={<TbAuth2Fa size={14} />}>
@@ -377,21 +399,38 @@ const Account = () => {
               )}
             </Tabs.Panel>
           </Tabs>
-        </Paper>
-        <Paper withBorder p="xl" mt="lg">
-          <Title order={5} mb="xs">
-            <FormattedMessage id="account.card.language.title" />
-          </Title>
+        </SettingsSection>
+
+        <SettingsSection
+          icon={<TbLanguage size={20} />}
+          title={<FormattedMessage id="account.card.language.title" />}
+          description={
+            <FormattedMessage id="account.card.language.description" />
+          }
+        >
           <LanguagePicker />
-        </Paper>
-        <Paper withBorder p="xl" mt="lg">
-          <Title order={5} mb="xs">
-            <FormattedMessage id="account.card.color.title" />
-          </Title>
+        </SettingsSection>
+
+        <SettingsSection
+          icon={<TbPalette size={20} />}
+          title={<FormattedMessage id="account.card.color.title" />}
+          description={<FormattedMessage id="account.card.color.description" />}
+        >
           <ThemeSwitcher />
-        </Paper>
-        <Center mt={80} mb="lg">
-          <Stack>
+        </SettingsSection>
+
+        {/*
+          The delete control used to sit on its own 80px below the last card
+          with no framing at all - the most destructive action on the page was
+          also the least marked. It is now an explicit danger section.
+        */}
+        <SettingsSection
+          danger
+          icon={<TbAlertTriangle size={20} />}
+          title={<FormattedMessage id="account.card.danger.title" />}
+          description={<FormattedMessage id="account.card.danger.description" />}
+        >
+          <Group justify="flex-end">
             <Button
               variant="light"
               color="red"
@@ -420,8 +459,9 @@ const Account = () => {
             >
               <FormattedMessage id="account.button.delete" />
             </Button>
-          </Stack>
-        </Center>
+          </Group>
+        </SettingsSection>
+        </Stack>
       </Container>
     </>
   );

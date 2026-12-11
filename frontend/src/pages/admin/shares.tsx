@@ -1,8 +1,9 @@
-import { Group, Space, Text, Title } from "@mantine/core";
+import { Space, Text } from "@mantine/core";
 import { useModals } from "@mantine/modals";
 import { useEffect, useState } from "react";
 import { FormattedMessage } from "react-intl";
 import Meta from "../../components/Meta";
+import PageHeader from "../../components/core/PageHeader";
 import ManageShareTable from "../../components/admin/shares/ManageShareTable";
 import useTranslate from "../../hooks/useTranslate.hook";
 import shareService from "../../services/share.service";
@@ -58,11 +59,10 @@ const Shares = () => {
   return (
     <>
       <Meta title={t("admin.shares.title")} />
-      <Group justify="space-between" align="baseline" mb={20}>
-        <Title mb={30} order={3}>
-          <FormattedMessage id="admin.shares.title" />
-        </Title>
-      </Group>
+      <PageHeader
+        title={<FormattedMessage id="admin.shares.title" />}
+        description={<FormattedMessage id="admin.button.shares.description" />}
+      />
 
       <ManageShareTable
         shares={shares}

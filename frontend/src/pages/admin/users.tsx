@@ -1,9 +1,10 @@
-import { Button, Group, Space, Text, Title } from "@mantine/core";
+import { Button, Space, Text } from "@mantine/core";
 import { useModals } from "@mantine/modals";
 import { useEffect, useState } from "react";
 import { TbPlus } from "react-icons/tb";
 import { FormattedMessage } from "react-intl";
 import Meta from "../../components/Meta";
+import PageHeader from "../../components/core/PageHeader";
 import ManageUserTable from "../../components/admin/users/ManageUserTable";
 import showCreateUserModal from "../../components/admin/users/showCreateUserModal";
 import useConfig from "../../hooks/config.hook";
@@ -70,19 +71,20 @@ const Users = () => {
   return (
     <>
       <Meta title={t("admin.users.title")} />
-      <Group justify="space-between" align="baseline" mb={20}>
-        <Title mb={30} order={3}>
-          <FormattedMessage id="admin.users.title" />
-        </Title>
-        <Button
-          onClick={() =>
-            showCreateUserModal(modals, config.get("smtp.enabled"), getUsers)
-          }
-          leftSection={<TbPlus size={20} />}
-        >
-          <FormattedMessage id="common.button.create" />
-        </Button>
-      </Group>
+      <PageHeader
+        title={<FormattedMessage id="admin.users.title" />}
+        description={<FormattedMessage id="admin.button.users.description" />}
+        actions={
+          <Button
+            onClick={() =>
+              showCreateUserModal(modals, config.get("smtp.enabled"), getUsers)
+            }
+            leftSection={<TbPlus size={18} />}
+          >
+            <FormattedMessage id="common.button.create" />
+          </Button>
+        }
+      />
 
       <ManageUserTable
         users={users}

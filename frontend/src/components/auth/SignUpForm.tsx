@@ -1,16 +1,6 @@
-import {
-  Anchor,
-  Button,
-  Container,
-  Paper,
-  PasswordInput,
-  Text,
-  TextInput,
-  Title,
-} from "@mantine/core";
+import { Button, PasswordInput, TextInput } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { yupResolver } from "mantine-form-yup-resolver";
-import Link from "next/link";
 import { useRouter } from "next/router";
 import { FormattedMessage } from "react-intl";
 import * as yup from "yup";
@@ -19,6 +9,7 @@ import useTranslate from "../../hooks/useTranslate.hook";
 import useUser from "../../hooks/user.hook";
 import authService from "../../services/auth.service";
 import toast from "../../utils/toast.util";
+import AuthShell from "./AuthShell";
 
 const SignUpForm = () => {
   const config = useConfig();
@@ -62,47 +53,43 @@ const SignUpForm = () => {
   };
 
   return (
-    <Container size={420} my={40}>
-      <Title order={2} ta="center" fw={900}>
-        <FormattedMessage id="signup.title" />
-      </Title>
-      {config.get("share.allowRegistration") && (
-        <Text c="dimmed" size="sm" ta="center" mt={5}>
-          <FormattedMessage id="signup.description" />{" "}
-          <Anchor component={Link} href={"signIn"} size="sm">
-            <FormattedMessage id="signup.button.signin" />
-          </Anchor>
-        </Text>
-      )}
-      <Paper withBorder shadow="md" p={30} mt={30} radius="md">
-        <form
-          onSubmit={form.onSubmit((values) =>
-            signUp(values.email, values.username, values.password),
-          )}
-        >
-          <TextInput
-            label={t("signup.input.username")}
-            placeholder={t("signup.input.username.placeholder")}
-            {...form.getInputProps("username")}
-          />
-          <TextInput
-            label={t("signup.input.email")}
-            placeholder={t("signup.input.email.placeholder")}
-            mt="md"
-            {...form.getInputProps("email")}
-          />
-          <PasswordInput
-            label={t("signin.input.password")}
-            placeholder={t("signin.input.password.placeholder")}
-            mt="md"
-            {...form.getInputProps("password")}
-          />
-          <Button fullWidth mt="xl" type="submit">
-            <FormattedMessage id="signup.button.submit" />
-          </Button>
-        </form>
-      </Paper>
-    </Container>
+    <AuthShell
+      title={<FormattedMessage id="signup.title" />}
+      description={
+        config.get("share.allowRegistration") ? (
+          <FormattedMessage id="signup.description" />
+        ) : undefined
+      }
+      linkLabel={<FormattedMessage id="signup.button.signin" />}
+      linkHref="signIn"
+    >
+      <form
+        onSubmit={form.onSubmit((values) =>
+          signUp(values.email, values.username, values.password),
+        )}
+      >
+        <TextInput
+          label={t("signup.input.username")}
+          placeholder={t("signup.input.username.placeholder")}
+          {...form.getInputProps("username")}
+        />
+        <TextInput
+          label={t("signup.input.email")}
+          placeholder={t("signup.input.email.placeholder")}
+          mt="md"
+          {...form.getInputProps("email")}
+        />
+        <PasswordInput
+          label={t("signin.input.password")}
+          placeholder={t("signin.input.password.placeholder")}
+          mt="md"
+          {...form.getInputProps("password")}
+        />
+        <Button fullWidth mt="xl" size="md" type="submit">
+          <FormattedMessage id="signup.button.submit" />
+        </Button>
+      </form>
+    </AuthShell>
   );
 };
 

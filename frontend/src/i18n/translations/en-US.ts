@@ -12,6 +12,10 @@ export default {
   "navbar.avatar.account": "My account",
   "navbar.avatar.admin": "Administration",
   "navbar.avatar.signout": "Sign out",
+
+  "navbar.avatar.menu": "Account menu for {username}",
+  "navbar.menu.open": "Open menu",
+  "navbar.menu.close": "Close menu",
   // END navbar
 
   // /
@@ -68,6 +72,8 @@ export default {
 
   // /auth/totp
   "totp.title": "TOTP Authentication",
+  "totp.description": "Enter the six-digit code from your authenticator app.",
+  "totp.input.code": "One time code",
   "totp.button.signIn": "Sign in",
 
   // END /auth/totp
@@ -87,6 +93,15 @@ export default {
   // /account
   "account.title": "My account",
 
+  "account.description": "Manage your profile, security and preferences.",
+  "account.card.info.description": "Your username and email address.",
+  "account.card.password.description": "Change the password you sign in with.",
+  "account.card.oauth.description": "Link or unlink third-party sign-in providers.",
+  "account.card.security.description": "Add a second factor to your account.",
+  "account.card.color.description": "Choose a light or dark appearance.",
+  "account.card.danger.title": "Danger zone",
+  "account.card.danger.description":
+    "Deleting your account removes every share you have created. This cannot be undone.",
   "account.card.info.title": "Account info",
   "account.card.info.username": "Username",
   "account.card.info.email": "Email",
@@ -160,6 +175,17 @@ export default {
   "account.shares.table.createdAt": "Created on",
   "account.shares.table.size": "Size",
   "account.shares.table.password-protected": "Password protected",
+  "account.shares.table.edit": "Edit share {share}",
+  "account.shares.table.info": "Details of share {share}",
+  "account.shares.table.copy": "Copy link to share {share}",
+  "account.shares.table.delete": "Delete share {share}",
+  "account.shares.description": "Every share you have created.",
+
+  "account.reverseShares.table.unnamed": "Untitled",
+  "account.reverseShares.table.public": "Public",
+  "account.reverseShares.table.private": "Private",
+  "account.reverseShares.table.copy": "Copy reverse share link",
+  "account.reverseShares.table.delete": "Delete reverse share",
   "account.shares.table.visitor-count": "{count} of {max}",
   "account.shares.table.expiry-never": "Never",
 
@@ -247,9 +273,15 @@ export default {
 
   // /admin
   "admin.title": "Administration",
+  "admin.description": "Manage users, shares and the configuration of this instance.",
   "admin.button.users": "User management",
+  "admin.button.users.description": "Create, edit and remove accounts.",
   "admin.button.shares": "Share management",
+  "admin.button.shares.description": "Review and delete shares on this instance.",
   "admin.button.config": "Configuration",
+  "admin.button.config.description": "Email, storage, authentication and more.",
+  "admin.button.update": "Update available",
+  "admin.button.update.description": "A newer release of LuciRift Fileshare is out.",
   "admin.version": "Version",
   // END /admin
 
@@ -257,6 +289,11 @@ export default {
   "admin.users.title": "User management",
   "admin.users.table.username": "Username",
   "admin.users.table.email": "Email",
+  "admin.users.table.admin.yes": "Administrator",
+  "admin.users.table.admin.no": "Not an administrator",
+  "admin.users.table.edit": "Edit user {username}",
+  "admin.users.table.delete": "Delete user {username}",
+  "admin.shares.table.anonymous": "Anonymous",
   "admin.users.table.admin": "Admin",
 
   "admin.users.edit.update.title": "Edit user: {username}",
@@ -314,12 +351,30 @@ export default {
   "upload.dropzone.title": "Upload files",
   "upload.dropzone.description":
     "Drag'n'drop files here to start your share. We only accept files up to {maxSize} in total.",
+  "upload.dropzone.button.browse": "Browse files",
+
+  "upload.header.description":
+    "Drop your files below, then create a share link to send them.",
+  "upload.header.selected":
+    "{count, plural, one {# file} other {# files}} selected \u00b7 {size}",
+
+  "upload.summary.progress":
+    "Uploading {done} of {total, plural, one {# file} other {# files}}",
+  "upload.summary.failed":
+    "{count, plural, one {# failed} other {# failed}}",
+
   "upload.dropzone.notify.file-too-big":
     "Your files exceed the maximum share size of {maxSize}.",
 
   // FileList.tsx
   "upload.filelist.name": "Name",
   "upload.filelist.size": "Size",
+  "upload.filelist.remove": "Remove {name}",
+  "upload.filelist.restore": "Restore {name}",
+  "upload.filelist.removed": "removed",
+  "upload.filelist.progress": "Uploading, {percent}% complete",
+  "upload.filelist.uploaded": "Uploaded",
+  "upload.filelist.failed": "Upload failed, retrying",
 
   // showCreateUploadModal.tsx
   "upload.modal.title": "Create Share",
@@ -370,6 +425,8 @@ export default {
   "upload.modal.completed.expires-on":
     "This share will expire on {expiration}.",
   "upload.modal.completed.share-ready": "Share ready",
+  "upload.modal.completed.description":
+    "Your files are uploaded. Send this link to whoever should receive them.",
   "upload.modal.completed.notified-reverse-share-creator":
     "We have notified the creator of the reverse share. You can also manually share this link with them through other means.",
 
@@ -409,6 +466,11 @@ export default {
   "share.file.download": "Download {name}",
   "share.notify.download-all-preparing":
     "The share is being prepared. Please try again in a few minutes.",
+
+  "share.info.expires": "left",
+  "share.info.password-protected": "Password protected",
+  "share.empty.title": "This share is empty",
+  "share.empty.description": "There are no files in this share.",
 
   "share.modal.file-link": "File link",
   "share.table.name": "Name",
@@ -733,6 +795,8 @@ export default {
 
   // 404
   "404.description": "Oops this page doesn't exist.",
+  "404.hint":
+    "The link may be wrong, or the share it pointed at may have expired.",
   "404.button.home": "Bring me back home",
 
   // error
@@ -780,6 +844,8 @@ export default {
   "common.text.redirecting": "Redirecting...",
   "common.button.go-back": "Go back",
   "common.button.go-home": "Go home",
+  "common.table.sort-by": "Sort by {column}",
+  "common.table.actions": "Actions",
   "common.notify.copied": "Your link was copied to the clipboard",
   "common.notify.copied-link": "Your link was copied to the clipboard",
   "common.success": "Success",

@@ -1,11 +1,4 @@
-import {
-  Button,
-  Container,
-  Group,
-  Paper,
-  PinInput,
-  Title,
-} from "@mantine/core";
+import { Button, PinInput, Stack } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { yupResolver } from "mantine-form-yup-resolver";
 import { useRouter } from "next/router";
@@ -17,6 +10,7 @@ import useUser from "../../hooks/user.hook";
 import authService from "../../services/auth.service";
 import { safeRedirectPath } from "../../utils/router.util";
 import toast from "../../utils/toast.util";
+import AuthShell from "./AuthShell";
 
 function TotpForm({ redirectPath }: { redirectPath: string }) {
   const t = useTranslate();
@@ -58,28 +52,27 @@ function TotpForm({ redirectPath }: { redirectPath: string }) {
   };
 
   return (
-    <Container size={420} my={40}>
-      <Title order={2} ta="center" fw={900}>
-        <FormattedMessage id="totp.title" />
-      </Title>
-      <Paper withBorder shadow="md" p={30} mt={30} radius="md">
-        <form onSubmit={form.onSubmit(onSubmit)}>
-          <Group justify="center">
-            <PinInput
-              length={6}
-              oneTimeCode
-              aria-label="One time code"
-              autoFocus={true}
-              onComplete={onSubmit}
-              {...form.getInputProps("code")}
-            />
-            <Button mt="md" type="submit" loading={loading}>
-              {t("totp.button.signIn")}
-            </Button>
-          </Group>
-        </form>
-      </Paper>
-    </Container>
+    <AuthShell
+      title={<FormattedMessage id="totp.title" />}
+      description={<FormattedMessage id="totp.description" />}
+    >
+      <form onSubmit={form.onSubmit(onSubmit)}>
+        <Stack align="center" gap="lg">
+          <PinInput
+            length={6}
+            size="md"
+            oneTimeCode
+            aria-label={t("totp.input.code")}
+            autoFocus={true}
+            onComplete={onSubmit}
+            {...form.getInputProps("code")}
+          />
+          <Button fullWidth size="md" type="submit" loading={loading}>
+            {t("totp.button.signIn")}
+          </Button>
+        </Stack>
+      </form>
+    </AuthShell>
   );
 }
 

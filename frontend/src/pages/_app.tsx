@@ -4,7 +4,7 @@ import "@mantine/core/styles.css";
 import "@mantine/notifications/styles.css";
 import "@mantine/dropzone/styles.css";
 
-import { Container, MantineProvider, Stack } from "@mantine/core";
+import { Box, Container, MantineProvider, Stack } from "@mantine/core";
 import { emotionTransform, MantineEmotionProvider } from "@mantine/emotion";
 import { ModalsProvider } from "@mantine/modals";
 import { Notifications } from "@mantine/notifications";
@@ -15,6 +15,7 @@ import "moment/min/locales";
 import { GetServerSidePropsContext } from "next";
 import type { AppProps } from "next/app";
 import Head from "next/head";
+import { DM_Sans, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import { useRouter } from "next/router";
 import { useEffect, useMemo, useState } from "react";
 import { IntlProvider } from "react-intl";
@@ -33,12 +34,51 @@ import configService from "../services/config.service";
 import userService from "../services/user.service";
 import GlobalStyle from "../styles/global.style";
 import globalStyle from "../styles/mantine.style";
+import cssVariablesResolver from "../styles/cssVariables";
 import Config from "../types/config.type";
 import { CurrentUser } from "../types/user.type";
 import i18nUtil from "../utils/i18n.util";
 import { emotionCache } from "../emotion/cache";
 import ColorSchemePreferenceMigration from "../components/core/ColorSchemePreferenceMigration";
 import Footer from "../components/footer/Footer";
+import AuroraBackground from "../components/core/AuroraBackground";
+
+/**
+ * Fonts are loaded through next/font, which downloads them at build time and
+ * serves them from this origin. A self-hosted file-sharing tool must not make
+ * every visitor's browser call Google's CDN - that would leak the deployment's
+ * traffic to a third party and break entirely on an air-gapped install.
+ *
+ * The build-time fetch happens in the Docker `frontend-builder` stage, which
+ * already needs the network for `npm ci`, so this adds no new requirement.
+ *
+ * All three are variable fonts, so no weight list is needed: the whole axis
+ * ships in one file.
+ */
+const fontDisplay = Space_Grotesk({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-display",
+});
+
+const fontBody = DM_Sans({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-body",
+});
+
+/** Share IDs and byte counts are codes and figures, not prose. */
+const fontMono = JetBrains_Mono({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-mono",
+});
+
+const fontFamilies = {
+  display: fontDisplay.style.fontFamily,
+  body: fontBody.style.fontFamily,
+  mono: fontMono.style.fontFamily,
+};
 
 const excludeDefaultLayoutRoutes = ["/admin/config/[category]"];
 
@@ -123,8 +163,9 @@ function App({ Component, pageProps }: AppProps) {
                 theme={globalStyle}
                 defaultColorScheme="auto"
                 stylesTransform={emotionTransform}
+                cssVariablesResolver={cssVariablesResolver}
               >
-                <GlobalStyle />
+                <GlobalStyle fonts={fontFamilies} />
                 <ColorSchemePreferenceMigration />
                 <Notifications />
                 <ConfigContext.Provider
@@ -147,18 +188,31 @@ function App({ Component, pageProps }: AppProps) {
                     }}
                   >
                     {excludeDefaultLayoutRoutes.includes(router.pathname) ? (
+                      /* The admin configuration route brings its own AppShell,
+                         which already provides the header, navigation and
+                         <main> landmark. */
                       <Component {...pageProps} />
                     ) : (
                       <>
+                        {/* Decoration on its own fixed layer, behind
+                            everything and outside the scroll context. */}
+                        <AuroraBackground />
                         <Stack
                           justify="space-between"
-                          sx={{ minHeight: "100vh" }}
+                          /* Positioned so the content sits above the aurora
+                             layer without either needing a high z-index. */
+                          style={{ minHeight: "100vh", position: "relative", zIndex: 1 }}
                         >
                           <div>
                             <Header />
-                            <Container>
-                              <Component {...pageProps} />
-                            </Container>
+                            {/* The default layout had no landmark at all, so
+                                keyboard and screen reader users could not skip
+                                the navigation. */}
+                            <Box component="main" id="main">
+                              <Container size="lg">
+                                <Component {...pageProps} />
+                              </Container>
+                            </Box>
                           </div>
                           <Footer />
                         </Stack>

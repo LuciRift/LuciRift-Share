@@ -1,16 +1,22 @@
 import { NotificationData, showNotification } from "@mantine/notifications";
-import { TbCheck, TbX } from "react-icons/tb";
+import { TbAlertTriangle, TbCheck } from "react-icons/tb";
 import { FormattedMessage } from "react-intl";
 
+/**
+ * Toasts carry an icon as well as a colour, so success and failure are not
+ * distinguished by hue alone, and a title as well as the message so the kind
+ * of notification is announced before its contents.
+ */
 const error = (message: string, config?: Omit<NotificationData, "message">) =>
   showNotification({
-    icon: <TbX />,
+    icon: <TbAlertTriangle />,
     color: "red",
     radius: "md",
+    withBorder: true,
     title: <FormattedMessage id="common.error" />,
     message: message,
 
-    autoClose: true,
+    autoClose: 8000,
 
     ...config,
   });
@@ -26,9 +32,10 @@ const success = (
     icon: <TbCheck />,
     color: "green",
     radius: "md",
+    withBorder: true,
     title: <FormattedMessage id="common.success" />,
     message: message,
-    autoClose: true,
+    autoClose: 4000,
     ...config,
   });
 
