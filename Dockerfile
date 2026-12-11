@@ -2,6 +2,14 @@
 FROM node:24-alpine AS base
 RUN apk add --no-cache curl caddy su-exec openssl
 
+# Opt out of the telemetry every layer would otherwise send. Prisma's
+# CHECKPOINT call in particular runs on every `migrate deploy`, i.e. on every
+# container start, and a blocked outbound request there just adds latency.
+ENV CHECKPOINT_DISABLE=1 \
+    SCARF_ANALYTICS=false \
+    DO_NOT_TRACK=1 \
+    NEXT_TELEMETRY_DISABLED=1
+
 # Stage 1: Frontend dependencies
 FROM base AS frontend-dependencies
 WORKDIR /opt/app
@@ -13,7 +21,6 @@ FROM base AS frontend-builder
 WORKDIR /opt/app
 COPY ./frontend .
 COPY --from=frontend-dependencies /opt/app/node_modules ./node_modules
-ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
 # Stage 3: Backend dependencies

@@ -1,14 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="LuciRift Fileshare">
   <title>LuciRift Fileshare</title>
+  <desc>Two plates parted by a lit diagonal rift.</desc>
   <defs>
-    <linearGradient id="seam" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#5991F7"/>
+    <linearGradient id="seam" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#C3D8FE"/>
+      <stop offset="0.5" stop-color="#5991F7"/>
       <stop offset="1" stop-color="#C3D8FE"/>
     </linearGradient>
   </defs>
+
   <rect width="512" height="512" rx="104" fill="#00318A"/>
-  <!-- The rift: two plates parted by a lit seam. -->
-  <path d="M136 112 H290 L214 256 H136 Z" fill="#FFFFFF" opacity="0.92"/>
-  <path d="M376 400 H222 L298 256 H376 Z" fill="#FFFFFF" opacity="0.92"/>
-  <path d="M312 104 L214 288 H268 L200 408 L344 200 H288 Z" fill="url(#seam)"/>
+
+  <!-- Shapes are kept deliberately heavy: the first version used tapered
+       slivers that disappeared entirely at the 48px PWA icon size. -->
+
+  <!-- Upper-left plate -->
+  <path d="M120 120 H283 L205 300 H120 Z" fill="#EEF3FD"/>
+
+  <!-- Lower-right plate -->
+  <path d="M307 212 H392 V392 H229 Z" fill="#EEF3FD"/>
+
+  <!-- The rift itself -->
+  <path d="M300 80 H364 L212 432 H148 Z" fill="url(#seam)"/>
 </svg>
