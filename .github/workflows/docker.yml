@@ -16,6 +16,11 @@ on:
         type: boolean
         default: true
         required: false
+      multiarch:
+        description: "Build linux/arm64 as well as linux/amd64"
+        type: boolean
+        default: false
+        required: false
   # release.yml drives this after it has created the GitHub release.
   workflow_call:
 
@@ -30,27 +35,18 @@ env:
   REGISTRY: ghcr.io
 
 jobs:
-  build:
+  # What to build is decided once, so the build matrix and the merge agree.
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    permissions:
-      contents: read
-      packages: write
-      # Cosign keyless signing and the build attestations both need an OIDC token.
-      id-token: write
-      attestations: write
+    timeout-minutes: 5
+    outputs:
+      ref: ${{ steps.plan.outputs.ref }}
+      push: ${{ steps.plan.outputs.push }}
+      load: ${{ steps.plan.outputs.load }}
+      targets: ${{ steps.plan.outputs.targets }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      # github.repository is LuciRift/LuciRift-Share, and Docker rejects
-      # uppercase in a reference, so it cannot be used as the image name
-      # directly.
-      - name: Resolve image name
-        id: image
-        run: echo "name=${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
-
-      - name: Decide whether this build is published
-        id: mode
+      - name: Decide what this build produces
+        id: plan
         env:
           EVENT: ${{ github.event_name }}
           # Not github.event_name: inside a reusable workflow that reports the
@@ -60,28 +56,70 @@ jobs:
           # and a workflow_call from either - so it is the signal to use.
           IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
           PUSH_REQUESTED: ${{ inputs.push_image }}
+          ARM_REQUESTED: ${{ inputs.multiarch }}
         run: |
+          # github.repository is LuciRift/LuciRift-Share, and Docker rejects
+          # uppercase in a reference, so it cannot be used as the image name
+          # directly.
+          echo "ref=${REGISTRY}/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
           if [ "$IS_RELEASE" = "true" ] \
             || [ "$EVENT" = "push" ] \
             || { [ "$EVENT" = "workflow_dispatch" ] && [ "$PUSH_REQUESTED" = "true" ]; }; then
-            echo "push=true" >> "$GITHUB_OUTPUT"
+            push=true
           else
-            echo "push=false" >> "$GITHUB_OUTPUT"
+            push=false
+          fi
+          echo "push=$push" >> "$GITHUB_OUTPUT"
+
+          # arm64 doubles the cost of a build, so it is reserved for the images
+          # people actually pull - a release, or a deliberate request to test it.
+          amd64='{"platform":"linux/amd64","runner":"ubuntu-latest","slug":"amd64"}'
+          arm64='{"platform":"linux/arm64","runner":"ubuntu-24.04-arm","slug":"arm64"}'
+
+          if [ "$IS_RELEASE" = "true" ] || [ "$ARM_REQUESTED" = "true" ]; then
+            echo "targets=[$amd64,$arm64]" >> "$GITHUB_OUTPUT"
+            arm=true
+          else
+            echo "targets=[$amd64]" >> "$GITHUB_OUTPUT"
+            arm=false
           fi
 
-          # arm64 is emulated through QEMU and roughly triples the build time,
-          # so it is reserved for the images people actually pull.
-          if [ "$IS_RELEASE" = "true" ]; then
-            echo "platforms=linux/amd64,linux/arm64" >> "$GITHUB_OUTPUT"
+          # Keeping the result in the local daemon is what lets the scan below
+          # see it, and only works for a single platform that was not pushed.
+          if [ "$push" = "false" ] && [ "$arm" = "false" ]; then
+            echo "load=true" >> "$GITHUB_OUTPUT"
           else
-            echo "platforms=linux/amd64" >> "$GITHUB_OUTPUT"
+            echo "load=false" >> "$GITHUB_OUTPUT"
           fi
+
+  build:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.plan.outputs.targets) }}
+    # Each architecture is built on a runner of that architecture. Emulating
+    # arm64 through QEMU is what hung the 1.16.0 release: Node 24's V8 takes an
+    # illegal instruction under qemu-aarch64 and `npm ci` dies mid-install
+    # ("qemu: uncaught target signal 4"), npm retries, and the job runs until
+    # it times out.
+    runs-on: ${{ matrix.target.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+      # The build attestations need an OIDC token.
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Docker metadata
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         with:
-          images: ${{ env.REGISTRY }}/${{ steps.image.outputs.name }}
+          images: ${{ needs.plan.outputs.ref }}
           tags: |
             type=semver,pattern={{version}},prefix=v,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
             type=semver,pattern={{major}}.{{minor}},prefix=v,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
@@ -99,56 +137,61 @@ jobs:
             org.opencontainers.image.description=Self-hosted file sharing platform
             org.opencontainers.image.licenses=BSD-2-Clause
 
-      - name: Set up QEMU
-        if: contains(steps.mode.outputs.platforms, 'arm64')
-        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
-
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Log in to ghcr.io
-        if: steps.mode.outputs.push == 'true'
+        if: needs.plan.outputs.push == 'true'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push
+      - name: Build
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
-          platforms: ${{ steps.mode.outputs.platforms }}
-          push: ${{ steps.mode.outputs.push }}
-          # Keep the result in the local daemon on a pull request so the
-          # vulnerability scan below has something to look at.
-          load: ${{ steps.mode.outputs.push == 'false' && !contains(steps.mode.outputs.platforms, 'arm64') }}
-          tags: ${{ steps.meta.outputs.tags }}
+          platforms: ${{ matrix.target.platform }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # A published build is pushed by digest and left untagged; the merge
+          # job gives one manifest list every tag, so a single reference covers
+          # both architectures.
+          outputs: ${{ needs.plan.outputs.push == 'true' && format('type=image,name={0},push-by-digest=true,name-canonical=true,push=true', needs.plan.outputs.ref) || '' }}
+          load: ${{ needs.plan.outputs.load == 'true' }}
+          tags: ${{ needs.plan.outputs.push == 'true' && '' || steps.meta.outputs.tags }}
+          # Separate scopes: one cache per architecture, or each would evict
+          # the other's layers on every run.
+          cache-from: type=gha,scope=${{ matrix.target.slug }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.target.slug }}
           # Attestations are only meaningful on something that was pushed.
-          sbom: ${{ steps.mode.outputs.push == 'true' }}
-          provenance: ${{ steps.mode.outputs.push == 'true' && 'mode=max' || 'false' }}
+          sbom: ${{ needs.plan.outputs.push == 'true' }}
+          provenance: ${{ needs.plan.outputs.push == 'true' && 'mode=max' || 'false' }}
 
-      - name: Install cosign
-        if: steps.mode.outputs.push == 'true'
-        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-
-      - name: Sign the pushed image
-        if: steps.mode.outputs.push == 'true'
+      # The merge job needs every architecture's digest, and an artifact named
+      # after the digest is the cheapest way to carry one between jobs.
+      - name: Export the digest
+        if: needs.plan.outputs.push == 'true'
         env:
-          TAGS: ${{ steps.meta.outputs.tags }}
           DIGEST: ${{ steps.build.outputs.digest }}
-        # Keyless: the signature is bound to this workflow's OIDC identity, so
-        # there is no private key to store or rotate.
-        run: echo "$TAGS" | xargs -I {} cosign sign --yes "{}@${DIGEST}"
+        run: |
+          mkdir -p "${{ runner.temp }}/digests"
+          touch "${{ runner.temp }}/digests/${DIGEST#sha256:}"
+
+      - name: Upload the digest
+        if: needs.plan.outputs.push == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: digest-${{ matrix.target.slug }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Scan the built image
-        # Only when the image is in the local daemon; a multi-arch push leaves
+        # Only when the image is in the local daemon; a pushed build leaves
         # nothing behind to scan here, and that case is covered by security.yml.
-        if: steps.mode.outputs.push == 'false' && !contains(steps.mode.outputs.platforms, 'arm64')
+        if: needs.plan.outputs.load == 'true'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
@@ -156,3 +199,82 @@ jobs:
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "0"
+
+  # The per-architecture images are pushed untagged; this is what turns them
+  # into one tagged, signed manifest list.
+  merge:
+    needs: [plan, build]
+    if: needs.plan.outputs.push == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+      # Cosign keyless signing needs an OIDC token.
+      id-token: write
+    steps:
+      - name: Download the digests
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: digest-*
+          merge-multiple: true
+
+      - name: Docker metadata
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
+        with:
+          images: ${{ needs.plan.outputs.ref }}
+          tags: |
+            type=semver,pattern={{version}},prefix=v,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=semver,pattern={{major}}.{{minor}},prefix=v,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=semver,pattern={{major}},prefix=v,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=raw,value=dev-{{sha}},enable=${{ github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/') }}
+            type=ref,event=pr
+            type=raw,value=${{ inputs.tag }},enable=${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create the manifest list
+        working-directory: ${{ runner.temp }}/digests
+        env:
+          IMAGE: ${{ needs.plan.outputs.ref }}
+        # Unquoted on purpose: both substitutions are meant to split into
+        # separate arguments.
+        run: |
+          docker buildx imagetools create \
+            $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
+            $(printf "${IMAGE}@sha256:%s " *)
+
+      - name: Read back the manifest list digest
+        id: manifest
+        env:
+          IMAGE: ${{ needs.plan.outputs.ref }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        # The signature has to name the manifest list, not one architecture's
+        # image, or `cosign verify` fails for whoever pulls the other one.
+        run: |
+          digest=$(docker buildx imagetools inspect "${IMAGE}:${VERSION}" \
+            --format '{{json .Manifest}}' | jq -r '.digest')
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          docker buildx imagetools inspect "${IMAGE}:${VERSION}"
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Sign the pushed image
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+          DIGEST: ${{ steps.manifest.outputs.digest }}
+        # Keyless: the signature is bound to this workflow's OIDC identity, so
+        # there is no private key to store or rotate.
+        run: echo "$TAGS" | xargs -I {} cosign sign --yes "{}@${DIGEST}"
