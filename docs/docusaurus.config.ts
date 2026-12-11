@@ -14,7 +14,15 @@ const config: Config = {
   projectName: "LuciRift-Share",
 
   onBrokenLinks: "throw",
-  onBrokenMarkdownLinks: "throw",
+  // A dead anchor is as broken as a dead link, and the default only warns.
+  onBrokenAnchors: "throw",
+  markdown: {
+    hooks: {
+      // Moved out of the top level, where it is deprecated and goes away in
+      // Docusaurus v4.
+      onBrokenMarkdownLinks: "throw",
+    },
+  },
 
   i18n: {
     defaultLocale: "en",
