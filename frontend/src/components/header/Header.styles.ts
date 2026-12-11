@@ -4,10 +4,15 @@ import { HEADER_HEIGHT, TOUCH_TARGET } from "../../styles/tokens";
 export { HEADER_HEIGHT };
 
 /**
- * The floating glass header.
+ * The floating header pill, matching lucirift.com.
+ *
+ * The bar is a detached rounded pill inset from the window edges rather than
+ * a full-bleed strip glued to the top - that single shape is most of what
+ * makes the site recognisable, and it is why the page beneath reads as
+ * floating rather than as content under a toolbar.
  *
  * Mantine 7 removed `theme.fn` and `theme.colorScheme`, so breakpoints come
- * from the `u` argument. Colour-scheme branches are gone entirely now: every
+ * from the `u` argument. Colour-scheme branches are gone entirely: every
  * scheme-dependent value is a custom property from cssVariables.ts, which is
  * what keeps light and dark from drifting.
  */
@@ -16,42 +21,71 @@ export const useStyles = createStyles((theme, _, u) => ({
     position: "sticky",
     top: 0,
     zIndex: 200,
-    height: HEADER_HEIGHT,
+    paddingTop: 12,
+    paddingBottom: 8,
   },
 
   /**
-   * The bar is transparent at the top of the page and gains its glass and
-   * border once scrolled, so the header reads as part of the hero rather than
-   * a chrome strip sitting on top of it.
+   * The glass is always on, not scroll-triggered. A bar that fades its own
+   * background in and out draws attention to itself while you read; the
+   * site's does not move, and the pill shape already separates it from the
+   * page without needing a border to appear.
    */
   bar: {
-    height: "100%",
+    position: "relative",
+    height: HEADER_HEIGHT,
+    borderRadius: "var(--lr-radius-pill)",
+    background: "var(--lr-glass-bg)",
+    backdropFilter: "var(--lr-glass-filter)",
+    WebkitBackdropFilter: "var(--lr-glass-filter)",
+    border: "1px solid var(--lr-glass-border)",
+    boxShadow: "var(--lr-glass-shadow)",
     transition:
-      "background-color var(--lr-duration-medium) var(--lr-ease-standard), border-color var(--lr-duration-medium) var(--lr-ease-standard), backdrop-filter var(--lr-duration-medium) var(--lr-ease-standard)",
-    borderBottom: "1px solid transparent",
+      "border-color var(--lr-duration-medium) var(--lr-ease-standard), box-shadow var(--lr-duration-medium) var(--lr-ease-standard)",
+
+    [u.smallerThan("sm")]: {
+      borderRadius: "var(--lr-radius-card)",
+    },
   },
 
+  /** Deepens once the page has scrolled under it, so the bar separates from
+   *  busy content without changing shape or colour. */
   barScrolled: {
-    background: "var(--lr-glass-bg)",
-    backdropFilter: "blur(var(--lr-blur))",
-    WebkitBackdropFilter: "blur(var(--lr-blur))",
-    borderBottomColor: "var(--lr-glass-border)",
+    borderColor: "var(--lr-glass-border-strong)",
+    boxShadow: "var(--lr-glass-shadow-hover)",
+  },
+
+  /**
+   * A cool wash across the pill - brighter at both ends, clear through the
+   * middle. It is what stops a long bar of flat glass from looking grey, and
+   * it is the only place in the app that uses a gradient.
+   */
+  sheen: {
+    position: "absolute",
+    inset: 0,
+    borderRadius: "inherit",
+    pointerEvents: "none",
+    backgroundImage:
+      "linear-gradient(to right, rgba(56, 189, 248, 0.08) 0%, rgba(0, 0, 0, 0) 50%, rgba(103, 232, 249, 0.08) 100%)",
   },
 
   inner: {
+    position: "relative",
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
     height: "100%",
     gap: theme.spacing.md,
+    paddingInline: theme.spacing.md,
   },
 
   brand: {
     display: "flex",
     alignItems: "center",
-    gap: theme.spacing.sm,
-    borderRadius: theme.radius.md,
-    // The 34px mark alone is under the touch minimum; the link box carries
+    gap: 10,
+    borderRadius: "var(--lr-radius-pill)",
+    paddingInlineEnd: theme.spacing.xs,
+    // The 32px mark alone is under the touch minimum; the link box carries
     // the target, so the mark keeps its size. The width matters below `xs`,
     // where the app name is hidden and the mark is all that is left.
     minHeight: TOUCH_TARGET,
@@ -64,14 +98,14 @@ export const useStyles = createStyles((theme, _, u) => ({
   },
 
   brandName: {
-    fontFamily: "var(--font-display), var(--font-body), sans-serif",
-    fontWeight: 700,
-    letterSpacing: "-0.02em",
+    fontWeight: 600,
+    fontSize: theme.fontSizes.md,
+    letterSpacing: "-0.025em",
     minWidth: 0,
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
-    transition: "color var(--lr-duration-fast) var(--lr-ease-standard)",
+    transition: "color var(--lr-duration-instant) var(--lr-ease-standard)",
 
     [u.smallerThan("xs")]: {
       display: "none",
@@ -84,19 +118,21 @@ export const useStyles = createStyles((theme, _, u) => ({
     },
   },
 
+  /** The mobile sheet, detached below the pill and sharing its radius. */
   dropdown: {
     position: "absolute",
-    top: HEADER_HEIGHT,
+    top: "calc(100% + 8px)",
     left: 0,
     right: 0,
     zIndex: 0,
-    borderTopRightRadius: 0,
-    borderTopLeftRadius: 0,
-    borderTop: "none !important",
+    padding: 8,
+    borderRadius: "var(--lr-radius-card)",
     overflow: "hidden",
     background: "var(--lr-glass-bg-solid)",
-    backdropFilter: "blur(var(--lr-blur-strong))",
-    WebkitBackdropFilter: "blur(var(--lr-blur-strong))",
+    backdropFilter: "var(--lr-glass-filter)",
+    WebkitBackdropFilter: "var(--lr-glass-filter)",
+    border: "1px solid var(--lr-glass-border)",
+    boxShadow: "var(--lr-glass-shadow-hover)",
 
     [u.largerThan("sm")]: {
       display: "none",
@@ -114,69 +150,53 @@ export const useStyles = createStyles((theme, _, u) => ({
    * shares menus previously used a plain `Box` as their `Menu.Target`, which
    * gave them no button role and no focus, so neither menu could be opened
    * from the keyboard at all.
+   *
+   * At rest they are muted, not full-strength: on the site only the current
+   * page is at full contrast, which is what lets the active pill read without
+   * a second indicator.
    */
   link: {
-    // A 44px pill rather than a 33px one: these are the primary navigation
-    // targets and they have a 64px bar to sit in, so the touch minimum costs
-    // nothing here.
     display: "inline-flex",
     alignItems: "center",
+    // A 44px pill rather than a 36px one: these are the primary navigation
+    // targets and they have a 64px bar to sit in, so the touch minimum costs
+    // nothing here.
     minHeight: TOUCH_TARGET,
     position: "relative",
     lineHeight: 1,
-    padding: "0 16px",
-    borderRadius: 999,
+    padding: "0 14px",
+    borderRadius: "var(--lr-radius-pill)",
     textDecoration: "none",
     cursor: "pointer",
     userSelect: "none",
-    color: "var(--mantine-color-text)",
+    color: "var(--mantine-color-dimmed)",
     fontSize: theme.fontSizes.sm,
     fontWeight: 500,
     transition:
-      "background-color var(--lr-duration-fast) var(--lr-ease-standard), color var(--lr-duration-fast) var(--lr-ease-standard)",
+      "background-color var(--lr-duration-instant) var(--lr-ease-standard), color var(--lr-duration-instant) var(--lr-ease-standard)",
 
     "&:hover": {
-      backgroundColor: "var(--lr-glass-bg-subtle)",
-    },
-
-    "&:active": {
-      transform: "translateY(1px)",
+      color: "var(--mantine-color-text)",
+      backgroundColor: "var(--lr-hover)",
     },
 
     [u.smallerThan("sm")]: {
-      borderRadius: 0,
-      padding: theme.spacing.md,
+      borderRadius: "var(--lr-radius-control)",
+      padding: `0 ${theme.spacing.md}`,
       width: "100%",
       textAlign: "left",
-      "&:active": {
-        transform: "none",
-      },
     },
   },
 
-  /** The active pill. A tinted background plus a short underline, so the
-   *  current page is not signalled by colour alone. */
+  /**
+   * The active pill: a neutral wash plus full-strength text, as on the site.
+   * The page is signalled by the filled shape and by `aria-current`, not by
+   * hue alone, so it survives both a greyscale print and a screen reader.
+   */
   linkActive: {
     "&, &:hover": {
-      backgroundColor: `var(--mantine-color-${theme.primaryColor}-light)`,
-      color: `var(--mantine-color-${theme.primaryColor}-light-color)`,
-      fontWeight: 600,
-    },
-
-    "&::after": {
-      content: "\"\"",
-      position: "absolute",
-      left: "50%",
-      bottom: 3,
-      transform: "translateX(-50%)",
-      width: 16,
-      height: 2,
-      borderRadius: 999,
-      background: "currentColor",
-
-      [u.smallerThan("sm")]: {
-        display: "none",
-      },
+      backgroundColor: "var(--lr-active)",
+      color: "var(--mantine-color-text)",
     },
   },
 }));

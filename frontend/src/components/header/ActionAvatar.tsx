@@ -32,7 +32,7 @@ const ActionAvatar = () => {
         >
           <Group gap={8} wrap="nowrap">
             <Avatar size={24} radius="xl" color="lucirift" variant="filled">
-              <Text size="xs" fw={700}>
+              <Text size="xs" fw={600}>
                 {initial}
               </Text>
             </Avatar>

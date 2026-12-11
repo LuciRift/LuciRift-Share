@@ -12,8 +12,8 @@ const useStyles = createStyles((theme) => ({
     padding: theme.spacing.md,
     borderRadius: theme.radius.lg,
     background: "var(--lr-glass-bg)",
-    backdropFilter: "blur(var(--lr-blur))",
-    WebkitBackdropFilter: "blur(var(--lr-blur))",
+    backdropFilter: "var(--lr-glass-filter)",
+    WebkitBackdropFilter: "var(--lr-glass-filter)",
     border: "1px solid var(--lr-glass-border)",
     marginBottom: theme.spacing.md,
   },
@@ -118,7 +118,7 @@ const UploadSummary = ({ files }: { files: FileUpload[] }) => {
               values={{ done: totals.completed, total: totals.total }}
             />
           </Text>
-          <Text fw={700} size="sm" className="lr-mono">
+          <Text fw={600} size="sm" className="lr-figure">
             {Math.floor(totals.percent)}%
           </Text>
         </Group>

@@ -8,10 +8,9 @@ const useStyles = createStyles((theme, _, u) => ({
     position: "relative",
     zIndex: 1,
     marginTop: theme.spacing.xl,
+    /* No glass here: a translucent bar across the full width would read as
+       a second header. The hairline alone is enough to close the page. */
     borderTop: "1px solid var(--lr-glass-border)",
-    background: "var(--lr-glass-bg-subtle)",
-    backdropFilter: "blur(var(--lr-blur))",
-    WebkitBackdropFilter: "blur(var(--lr-blur))",
     /* Clears the home indicator on iOS rather than tucking the links under it. */
     paddingBottom: `calc(${theme.spacing.sm} + env(safe-area-inset-bottom, 0px))`,
     paddingTop: theme.spacing.sm,

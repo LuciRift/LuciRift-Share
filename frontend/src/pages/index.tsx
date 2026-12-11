@@ -1,86 +1,93 @@
-import {
-  Button,
-  Group,
-  SimpleGrid,
-  Text,
-  ThemeIcon,
-  Title,
-} from "@mantine/core";
+import { Button, Group, SimpleGrid, Stack, Text, Title } from "@mantine/core";
 import { createStyles } from "@mantine/emotion";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useEffect, useMemo } from "react";
-import { TbArrowRight, TbBrandGithub, TbInfinity, TbServerBolt, TbShieldLock } from "react-icons/tb";
+import {
+  TbArrowRight,
+  TbBrandGithub,
+  TbInfinity,
+  TbServerBolt,
+  TbShieldLock,
+} from "react-icons/tb";
 import { FormattedMessage } from "react-intl";
 import Logo from "../components/Logo";
 import Meta from "../components/Meta";
+import Eyebrow from "../components/core/Eyebrow";
 import GlassCard from "../components/core/GlassCard";
+import IconChip from "../components/core/IconChip";
 import useUser from "../hooks/user.hook";
 import useConfig from "../hooks/config.hook";
 import useTranslate from "../hooks/useTranslate.hook";
 
 const useStyles = createStyles((theme, _, u) => ({
+  /**
+   * Centred, as on lucirift.com. The previous split hero put the logo in a
+   * column beside the copy, which left the headline measuring half the page
+   * and reading as a marketing sidebar rather than a front door.
+   */
   hero: {
     display: "flex",
+    flexDirection: "column",
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: `calc(${theme.spacing.xl} * 2)`,
-    paddingTop: `calc(${theme.spacing.xl} * 2)`,
-    paddingBottom: `calc(${theme.spacing.xl} * 2)`,
+    textAlign: "center",
+    paddingTop: `calc(${theme.spacing.xl} * 2.5)`,
+    paddingBottom: `calc(${theme.spacing.xl} * 2.5)`,
 
-    [u.smallerThan("md")]: {
-      flexDirection: "column-reverse",
-      gap: theme.spacing.xl,
+    [u.smallerThan("sm")]: {
       paddingTop: theme.spacing.xl,
-      textAlign: "center",
+      paddingBottom: theme.spacing.xl,
     },
-  },
-
-  content: {
-    maxWidth: 520,
-
-    [u.smallerThan("md")]: {
-      maxWidth: "100%",
-    },
-  },
-
-  title: {
-    fontSize: "clamp(2.25rem, 6vw, 3.5rem)",
-    lineHeight: 1.08,
-    fontWeight: 800,
-    letterSpacing: "-0.03em",
-  },
-
-  /**
-   * The gradient headline. `background-clip: text` needs a transparent fill,
-   * and the fallback `color` underneath covers browsers that do not support
-   * it - without it the words would disappear entirely rather than degrade.
-   */
-  highlight: {
-    color: `var(--mantine-color-${theme.primaryColor}-filled)`,
-    backgroundImage: "var(--lr-gradient-brand)",
-    WebkitBackgroundClip: "text",
-    backgroundClip: "text",
-    WebkitTextFillColor: "transparent",
   },
 
   logoFrame: {
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    width: 220,
-    height: 220,
+    width: 88,
+    height: 88,
     flexShrink: 0,
-    borderRadius: "28%",
+    marginBottom: theme.spacing.xl,
+  },
 
-    [u.smallerThan("md")]: {
-      width: 136,
-      height: 136,
+  /**
+   * Weight 600 and -0.025em, matching the site. The old headline was 800 at
+   * -0.03em with a gradient clipped into the text; heavy and iridescent at
+   * once is what made it read as a template rather than a product.
+   */
+  title: {
+    fontSize: "clamp(2.25rem, 6vw, 4.5rem)",
+    lineHeight: 1.05,
+    fontWeight: 600,
+    letterSpacing: "-0.025em",
+    maxWidth: "20ch",
+  },
+
+  lead: {
+    maxWidth: "46ch",
+    lineHeight: 1.65,
+  },
+
+  actions: {
+    [u.smallerThan("xs")]: {
+      width: "100%",
+      flexDirection: "column",
+
+      "& > *": { width: "100%" },
     },
   },
 
+  section: {
+    paddingBottom: `calc(${theme.spacing.xl} * 2)`,
+  },
+
+  sectionHead: {
+    textAlign: "center",
+    marginBottom: `calc(${theme.spacing.xl} * 1.5)`,
+  },
+
   feature: {
-    padding: theme.spacing.lg,
+    padding: `calc(${theme.spacing.lg} * 1.1)`,
     textAlign: "left",
   },
 }));
@@ -127,27 +134,39 @@ export default function Home() {
       <Meta title="Home" />
 
       <div className={classes.hero}>
-        <div className={classes.content}>
+        <GlassCard className={`${classes.logoFrame} lr-pop`} radius="xl">
+          <Logo width={52} height={52} />
+        </GlassCard>
+
+        <Stack align="center" gap="lg" className="lr-rise">
           <Title className={classes.title}>
+            {/*
+              `h` used to wrap its chunk in a gradient-clipped span. The
+              anchor colour keeps the emphasis the translators wrote the
+              markup for, and it is already the per-scheme accent text
+              colour - #00318A on light, the lighter #7D97C6 on dark, which
+              measures 6.7:1 where the brand itself would be 3.8:1.
+            */}
             <FormattedMessage
               id="home.title"
               values={{
                 h: (chunks) => (
-                  <span className={classes.highlight}>{chunks}</span>
+                  <Text span inherit c="var(--mantine-color-anchor)">
+                    {chunks}
+                  </Text>
                 ),
               }}
             />
           </Title>
 
-          <Text c="dimmed" mt="lg" size="lg" className="lr-prose">
+          <Text c="dimmed" size="lg" className={classes.lead}>
             <FormattedMessage id="home.description" />
           </Text>
 
-          <Group mt="xl" justify="inherit">
+          <Group mt="md" justify="center" className={classes.actions}>
             <Button
               component={Link}
               href={getButtonHref()}
-              radius="xl"
               size="lg"
               rightSection={<TbArrowRight size={18} />}
             >
@@ -160,18 +179,13 @@ export default function Home() {
               target="_blank"
               rel="noopener noreferrer"
               variant="default"
-              radius="xl"
               size="lg"
               leftSection={<TbBrandGithub size={18} />}
             >
               <FormattedMessage id="home.button.source" />
             </Button>
           </Group>
-        </div>
-
-        <GlassCard className={classes.logoFrame} radius="xl">
-          <Logo width={132} height={132} glow />
-        </GlassCard>
+        </Stack>
       </div>
 
       {/*
@@ -180,23 +194,32 @@ export default function Home() {
         than a changelog, and each gets its own icon instead of three
         identical ticks.
       */}
-      <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="lg" pb="xl">
-        {FEATURES.map(({ key, icon: Icon }) => (
-          <GlassCard key={key} className={classes.feature} radius="lg">
-            <ThemeIcon size={42} radius="md" variant="light" aria-hidden="true">
-              <Icon size={22} />
-            </ThemeIcon>
+      <section className={classes.section}>
+        <div className={classes.sectionHead}>
+          <Eyebrow>{t("home.section.features")}</Eyebrow>
+        </div>
 
-            <Text fw={700} mt="md" size="md">
-              {t(`home.bullet.${key}.name`)}
-            </Text>
+        <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="lg">
+          {FEATURES.map(({ key, icon: Icon }) => (
+            <GlassCard key={key} className={classes.feature} interactive>
+              <IconChip icon={Icon} />
 
-            <Text c="dimmed" size="sm" mt={6}>
-              {t(`home.bullet.${key}.description`)}
-            </Text>
-          </GlassCard>
-        ))}
-      </SimpleGrid>
+              <Text
+                fw={600}
+                mt="md"
+                size="md"
+                style={{ letterSpacing: "-0.025em" }}
+              >
+                {t(`home.bullet.${key}.name`)}
+              </Text>
+
+              <Text c="dimmed" size="sm" mt={6} lh={1.6}>
+                {t(`home.bullet.${key}.description`)}
+              </Text>
+            </GlassCard>
+          ))}
+        </SimpleGrid>
+      </section>
     </>
   );
 }

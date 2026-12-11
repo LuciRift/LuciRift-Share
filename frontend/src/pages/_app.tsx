@@ -15,7 +15,7 @@ import "moment/min/locales";
 import { GetServerSidePropsContext } from "next";
 import type { AppProps } from "next/app";
 import Head from "next/head";
-import { DM_Sans, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { Rubik } from "next/font/google";
 import { useRouter } from "next/router";
 import { useEffect, useMemo, useState } from "react";
 import { IntlProvider } from "react-intl";
@@ -41,7 +41,7 @@ import i18nUtil from "../utils/i18n.util";
 import { emotionCache } from "../emotion/cache";
 import ColorSchemePreferenceMigration from "../components/core/ColorSchemePreferenceMigration";
 import Footer from "../components/footer/Footer";
-import AuroraBackground from "../components/core/AuroraBackground";
+import PageBackdrop from "../components/core/PageBackdrop";
 
 /**
  * Fonts are loaded through next/font, which downloads them at build time and
@@ -51,33 +51,37 @@ import AuroraBackground from "../components/core/AuroraBackground";
  *
  * The build-time fetch happens in the Docker `frontend-builder` stage, which
  * already needs the network for `npm ci`, so this adds no new requirement.
- *
- * All three are variable fonts, so no weight list is needed: the whole axis
- * ships in one file.
  */
-const fontDisplay = Space_Grotesk({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-display",
-});
 
-const fontBody = DM_Sans({
+/**
+ * Rubik is the LuciRift brand face and carries the whole interface - body and
+ * headings alike, exactly as on lucirift.com. What makes a heading read as
+ * display type there is weight and tracking, not a second family.
+ *
+ * The four weights are listed because Rubik's Google entry is served as static
+ * instances per weight rather than one variable file.
+ */
+const fontBody = Rubik({
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
   variable: "--font-body",
 });
 
-/** Share IDs and byte counts are codes and figures, not prose. */
-const fontMono = JetBrains_Mono({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-mono",
-});
+/**
+ * Monospace is reserved for genuine code - fenced blocks inside a share's
+ * markdown description - and is the platform stack rather than a webfont:
+ * shipping a second family for a case most deployments never hit is not
+ * worth the download. Interface figures get `tabular-nums` on Rubik instead,
+ * which aligns them without switching typeface mid-sentence.
+ */
+const MONO_STACK =
+  "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace";
 
 const fontFamilies = {
-  display: fontDisplay.style.fontFamily,
+  display: fontBody.style.fontFamily,
   body: fontBody.style.fontFamily,
-  mono: fontMono.style.fontFamily,
+  mono: MONO_STACK,
 };
 
 const excludeDefaultLayoutRoutes = ["/admin/config/[category]"];
@@ -85,10 +89,9 @@ const excludeDefaultLayoutRoutes = ["/admin/config/[category]"];
 function App({ Component, pageProps }: AppProps) {
   const router = useRouter();
 
-  const [queryClient] = useState(() => new QueryClient())
+  const [queryClient] = useState(() => new QueryClient());
 
   const [user, setUser] = useState<CurrentUser | null>(pageProps.user);
-
 
   const [configVariables, setConfigVariables] = useState<Config[]>(
     pageProps.configVariables,
@@ -123,7 +126,6 @@ function App({ Component, pageProps }: AppProps) {
       if (cookieLanguage) location.reload();
     }
   }, []);
-
 
   // Read straight from pageProps. This was `useRef(pageProps.language)`,
   // which captures only the value from the first render - so after a
@@ -177,48 +179,53 @@ function App({ Component, pageProps }: AppProps) {
                   }}
                 >
                   <ModalsProvider>
-                  <UserContext.Provider
-                    value={{
-                      user,
-                      refreshUser: async () => {
-                        const user = await userService.getCurrentUser();
-                        setUser(user);
-                        return user;
-                      },
-                    }}
-                  >
-                    {excludeDefaultLayoutRoutes.includes(router.pathname) ? (
-                      /* The admin configuration route brings its own AppShell,
+                    <UserContext.Provider
+                      value={{
+                        user,
+                        refreshUser: async () => {
+                          const user = await userService.getCurrentUser();
+                          setUser(user);
+                          return user;
+                        },
+                      }}
+                    >
+                      {excludeDefaultLayoutRoutes.includes(router.pathname) ? (
+                        /* The admin configuration route brings its own AppShell,
                          which already provides the header, navigation and
                          <main> landmark. */
-                      <Component {...pageProps} />
-                    ) : (
-                      <>
-                        {/* Decoration on its own fixed layer, behind
+                        <Component {...pageProps} />
+                      ) : (
+                        <>
+                          {/* Decoration on its own fixed layer, behind
                             everything and outside the scroll context. */}
-                        <AuroraBackground />
-                        <Stack
-                          justify="space-between"
-                          /* Positioned so the content sits above the aurora
-                             layer without either needing a high z-index. */
-                          style={{ minHeight: "100vh", position: "relative", zIndex: 1 }}
-                        >
-                          <div>
-                            <Header />
-                            {/* The default layout had no landmark at all, so
+                          <PageBackdrop />
+                          <Stack
+                            justify="space-between"
+                            /* Positioned so the content sits above the
+                             backdrop layer without either needing a high
+                             z-index. */
+                            style={{
+                              minHeight: "100vh",
+                              position: "relative",
+                              zIndex: 1,
+                            }}
+                          >
+                            <div>
+                              <Header />
+                              {/* The default layout had no landmark at all, so
                                 keyboard and screen reader users could not skip
                                 the navigation. */}
-                            <Box component="main" id="main">
-                              <Container size="lg">
-                                <Component {...pageProps} />
-                              </Container>
-                            </Box>
-                          </div>
-                          <Footer />
-                        </Stack>
-                      </>
-                    )}
-                  </UserContext.Provider>
+                              <Box component="main" id="main">
+                                <Container size="lg">
+                                  <Component {...pageProps} />
+                                </Container>
+                              </Box>
+                            </div>
+                            <Footer />
+                          </Stack>
+                        </>
+                      )}
+                    </UserContext.Provider>
                   </ModalsProvider>
                 </ConfigContext.Provider>
               </MantineProvider>

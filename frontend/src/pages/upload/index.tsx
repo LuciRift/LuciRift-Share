@@ -42,8 +42,8 @@ const useStyles = createStyles((theme, _, u) => ({
       padding: theme.spacing.sm,
       marginInline: `calc(${theme.spacing.md} * -1)`,
       background: "var(--lr-glass-bg-solid)",
-      backdropFilter: "blur(var(--lr-blur))",
-      WebkitBackdropFilter: "blur(var(--lr-blur))",
+      backdropFilter: "var(--lr-glass-filter)",
+      WebkitBackdropFilter: "var(--lr-glass-filter)",
       borderTop: "1px solid var(--lr-glass-border)",
       paddingBottom: `calc(${theme.spacing.sm} + env(safe-area-inset-bottom, 0px))`,
     },
@@ -65,7 +65,7 @@ type UploadProps = {
   isReverseShare: boolean;
   simplified: boolean;
   name?: string;
-}
+};
 
 const Upload = ({
   maxShareSize,
@@ -96,9 +96,9 @@ const Upload = ({
   // page down with it. Pre-existing; the cast is what the && chain needs.
   const enableRecipientRetrieval = Boolean(
     !isReverseShare &&
-      config.get("email.enableShareEmailRecipients") &&
-      config.get("email.enableShareEmailPastRecipients") &&
-      user,
+    config.get("email.enableShareEmailRecipients") &&
+    config.get("email.enableShareEmailPastRecipients") &&
+    user,
   );
 
   const { data: pastRecipients } = useQuery({
@@ -109,7 +109,7 @@ const Upload = ({
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     refetchOnMount: false,
-  })
+  });
 
   const chunkSize = useRef(parseInt(config.get("share.chunkSize")));
 
@@ -260,7 +260,7 @@ const Upload = ({
           showCompletedUploadModal(modals, share);
           queryClient.invalidateQueries({
             queryKey: ["share.pastRecipients"],
-          })
+          });
           setFiles([]);
         })
         .catch(() => toast.error(t("upload.notify.generic-error")));

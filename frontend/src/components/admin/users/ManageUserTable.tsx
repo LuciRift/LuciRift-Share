@@ -1,4 +1,11 @@
-import { ActionIcon, Badge, Group, Text, ThemeIcon, Tooltip } from "@mantine/core";
+import {
+  ActionIcon,
+  Badge,
+  Group,
+  Text,
+  ThemeIcon,
+  Tooltip,
+} from "@mantine/core";
 import { useModals } from "@mantine/modals";
 import { TbCheck, TbEdit, TbMinus, TbTrash } from "react-icons/tb";
 import User from "../../../types/user.type";
@@ -102,10 +109,12 @@ const ManageUserTable = ({
       actions={(user) => (
         <>
           {user.isLdap ? null : (
-            <Tooltip label={t("admin.users.table.edit", { username: user.username })}>
+            <Tooltip
+              label={t("admin.users.table.edit", { username: user.username })}
+            >
               <ActionIcon
-                variant="light"
-                color="lucirift"
+                variant="subtle"
+                color="gray"
                 aria-label={t("admin.users.table.edit", {
                   username: user.username,
                 })}
@@ -116,10 +125,13 @@ const ManageUserTable = ({
             </Tooltip>
           )}
 
-          <Tooltip label={t("admin.users.table.delete", { username: user.username })}>
+          <Tooltip
+            label={t("admin.users.table.delete", { username: user.username })}
+          >
             <ActionIcon
-              variant="light"
-              color="red"
+              variant="subtle"
+              color="gray"
+              className="lr-action-danger"
               aria-label={t("admin.users.table.delete", {
                 username: user.username,
               })}

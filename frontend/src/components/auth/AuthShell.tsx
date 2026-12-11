@@ -32,7 +32,7 @@ const AuthShell = ({
     <Stack align="center" gap="xs" mb="xl">
       <Logo width={56} height={56} glow />
 
-      <Title order={2} ta="center" fw={800} mt="sm">
+      <Title order={2} ta="center" fw={600} mt="sm">
         {title}
       </Title>
 
@@ -48,7 +48,7 @@ const AuthShell = ({
       )}
     </Stack>
 
-    <GlassCard strong p={30} radius="lg" className="lr-rise">
+    <GlassCard strong p={30} className="lr-rise">
       {children}
     </GlassCard>
   </Container>

@@ -28,10 +28,15 @@ export function getServerSideProps(context: GetServerSidePropsContext) {
 
 const Share = ({ shareId }: { shareId: string }) => {
   const modals = useModals();
-  const { data: share, error, refetch, isLoading } = useQuery<ShareType>({
+  const {
+    data: share,
+    error,
+    refetch,
+    isLoading,
+  } = useQuery<ShareType>({
     queryKey: ["share", shareId],
     retry: false,
-    queryFn: () => shareService.get(shareId)
+    queryFn: () => shareService.get(shareId),
   });
 
   const t = useTranslate();
@@ -110,7 +115,7 @@ const Share = ({ shareId }: { shareId: string }) => {
         "go-home",
       );
     }
-  }, [error])
+  }, [error]);
 
   return (
     <>

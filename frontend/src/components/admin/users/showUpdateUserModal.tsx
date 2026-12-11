@@ -127,7 +127,7 @@ const Body = ({
                   label={t("admin.users.edit.update.change-password.field")}
                   {...passwordForm.getInputProps("password")}
                 />
-                <Button variant="light" type="submit">
+                <Button type="submit">
                   <FormattedMessage id="admin.users.edit.update.change-password.button" />
                 </Button>
               </Stack>

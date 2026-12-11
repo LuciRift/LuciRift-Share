@@ -1,15 +1,17 @@
 import type { CSSVariablesResolver } from "@mantine/core";
 import {
-  AURORA,
+  ACTION,
+  BACKDROP,
+  CONTAINER_WIDTH,
   DURATION,
   EASING,
-  ELEVATION,
   GLASS,
-  GLOW,
-  GRADIENT,
+  GRID,
   HEADER_HEIGHT,
+  INK,
+  PAGE,
   PROSE_WIDTH,
-  SURFACE,
+  RADIUS,
   TOUCH_TARGET,
 } from "./tokens";
 
@@ -25,8 +27,14 @@ import {
  */
 const resolver: CSSVariablesResolver = () => ({
   variables: {
-    "--lr-blur": GLASS.blur,
-    "--lr-blur-strong": GLASS.blurStrong,
+    "--lr-glass-filter": GLASS.filter,
+    "--lr-action-sheen": ACTION.sheen,
+
+    "--lr-radius-pill": RADIUS.pill,
+    "--lr-radius-card": RADIUS.card,
+    "--lr-radius-panel": RADIUS.panel,
+    "--lr-radius-control": RADIUS.control,
+    "--lr-radius-chip": RADIUS.chip,
 
     "--lr-duration-instant": `${DURATION.instant}ms`,
     "--lr-duration-fast": `${DURATION.fast}ms`,
@@ -39,66 +47,57 @@ const resolver: CSSVariablesResolver = () => ({
     "--lr-ease-spring": EASING.spring,
 
     "--lr-header-height": `${HEADER_HEIGHT}px`,
+    "--lr-container-width": CONTAINER_WIDTH,
     "--lr-prose-width": PROSE_WIDTH,
     "--lr-touch-target": `${TOUCH_TARGET}px`,
-
-    "--lr-gradient-sheen": GRADIENT.sheen,
+    "--lr-grid-size": GRID.size,
+    "--lr-grid-mask": GRID.mask,
   },
 
   light: {
+    "--lr-page": PAGE.light,
+    "--lr-fg": INK.light.fg,
+    "--lr-fg-muted": INK.light.muted,
+
     "--lr-glass-bg": GLASS.light.bg,
     "--lr-glass-bg-solid": GLASS.light.bgSolid,
     "--lr-glass-bg-subtle": GLASS.light.bgSubtle,
     "--lr-glass-border": GLASS.light.border,
-    "--lr-glass-sheen": GLASS.light.sheen,
-    "--lr-glass-inset": GLASS.light.inset,
+    "--lr-glass-border-strong": GLASS.light.borderStrong,
+    "--lr-glass-shadow": GLASS.light.shadow,
+    "--lr-glass-shadow-hover": GLASS.light.shadowHover,
+    "--lr-hover": GLASS.light.hover,
+    "--lr-active": GLASS.light.active,
 
-    "--lr-aurora-1": AURORA.light.one,
-    "--lr-aurora-2": AURORA.light.two,
-    "--lr-aurora-3": AURORA.light.three,
+    "--lr-backdrop": BACKDROP.light,
+    "--lr-grid-line": GRID.light,
 
-    "--lr-glow-primary": GLOW.light.primary,
-    "--lr-glow-primary-hover": GLOW.light.primaryHover,
-    "--lr-focus-ring": GLOW.light.focus,
-
-    "--lr-surface-1": SURFACE.light.one,
-    "--lr-surface-2": SURFACE.light.two,
-    "--lr-surface-3": SURFACE.light.three,
-
-    "--lr-elevation-sm": ELEVATION.light.sm,
-    "--lr-elevation-md": ELEVATION.light.md,
-    "--lr-elevation-lg": ELEVATION.light.lg,
-    "--lr-elevation-xl": ELEVATION.light.xl,
-
-    "--lr-gradient-brand": GRADIENT.brand,
+    "--lr-action-shadow": ACTION.light.shadow,
+    "--lr-action-shadow-hover": ACTION.light.shadowHover,
+    "--lr-focus-ring": ACTION.light.focus,
   },
 
   dark: {
+    "--lr-page": PAGE.dark,
+    "--lr-fg": INK.dark.fg,
+    "--lr-fg-muted": INK.dark.muted,
+
     "--lr-glass-bg": GLASS.dark.bg,
     "--lr-glass-bg-solid": GLASS.dark.bgSolid,
     "--lr-glass-bg-subtle": GLASS.dark.bgSubtle,
     "--lr-glass-border": GLASS.dark.border,
-    "--lr-glass-sheen": GLASS.dark.sheen,
-    "--lr-glass-inset": GLASS.dark.inset,
+    "--lr-glass-border-strong": GLASS.dark.borderStrong,
+    "--lr-glass-shadow": GLASS.dark.shadow,
+    "--lr-glass-shadow-hover": GLASS.dark.shadowHover,
+    "--lr-hover": GLASS.dark.hover,
+    "--lr-active": GLASS.dark.active,
 
-    "--lr-aurora-1": AURORA.dark.one,
-    "--lr-aurora-2": AURORA.dark.two,
-    "--lr-aurora-3": AURORA.dark.three,
+    "--lr-backdrop": BACKDROP.dark,
+    "--lr-grid-line": GRID.dark,
 
-    "--lr-glow-primary": GLOW.dark.primary,
-    "--lr-glow-primary-hover": GLOW.dark.primaryHover,
-    "--lr-focus-ring": GLOW.dark.focus,
-
-    "--lr-surface-1": SURFACE.dark.one,
-    "--lr-surface-2": SURFACE.dark.two,
-    "--lr-surface-3": SURFACE.dark.three,
-
-    "--lr-elevation-sm": ELEVATION.dark.sm,
-    "--lr-elevation-md": ELEVATION.dark.md,
-    "--lr-elevation-lg": ELEVATION.dark.lg,
-    "--lr-elevation-xl": ELEVATION.dark.xl,
-
-    "--lr-gradient-brand": GRADIENT.brandDark,
+    "--lr-action-shadow": ACTION.dark.shadow,
+    "--lr-action-shadow-hover": ACTION.dark.shadowHover,
+    "--lr-focus-ring": ACTION.dark.focus,
   },
 });
 

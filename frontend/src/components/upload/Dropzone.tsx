@@ -29,9 +29,11 @@ const useStyles = createStyles((theme, _, u) => ({
     justifyContent: "center",
     padding: `calc(${theme.spacing.xl} * 1.5) ${theme.spacing.xl}`,
     background: "var(--lr-glass-bg)",
-    backdropFilter: "blur(var(--lr-blur))",
-    WebkitBackdropFilter: "blur(var(--lr-blur))",
-    border: "2px dashed var(--lr-glass-border)",
+    backdropFilter: "var(--lr-glass-filter)",
+    WebkitBackdropFilter: "var(--lr-glass-filter)",
+    /* Strong rather than the hairline value: a dashed line reads lighter
+       than a solid one at the same colour, so the hairline disappeared. */
+    border: "2px dashed var(--lr-glass-border-strong)",
     transition:
       "border-color var(--lr-duration-medium) var(--lr-ease-out), background-color var(--lr-duration-medium) var(--lr-ease-out), transform var(--lr-duration-medium) var(--lr-ease-out), box-shadow var(--lr-duration-medium) var(--lr-ease-out)",
 
@@ -54,7 +56,7 @@ const useStyles = createStyles((theme, _, u) => ({
       borderStyle: "solid",
       background: `var(--mantine-color-${theme.primaryColor}-light)`,
       transform: "scale(1.01)",
-      boxShadow: "var(--lr-glow-primary-hover)",
+      boxShadow: "var(--lr-action-shadow-hover)",
     },
 
     "&[data-reject]": {
@@ -78,8 +80,7 @@ const useStyles = createStyles((theme, _, u) => ({
   },
 
   title: {
-    fontFamily: "var(--font-display), var(--font-body), sans-serif",
-    letterSpacing: "-0.02em",
+    letterSpacing: "-0.025em",
   },
 }));
 
@@ -125,13 +126,13 @@ const Dropzone = ({
           }
         }}
         className={classes.dropzone}
-        radius="lg"
+        radius="xl"
       >
         <Stack align="center" gap="xs" style={{ pointerEvents: "none" }}>
           <MantineDropzone.Accept>
             <ThemeIcon
               size={72}
-              radius="xl"
+              radius={24}
               variant="filled"
               className={classes.icon}
               aria-hidden="true"
@@ -143,7 +144,7 @@ const Dropzone = ({
           <MantineDropzone.Reject>
             <ThemeIcon
               size={72}
-              radius="xl"
+              radius={24}
               variant="light"
               color="red"
               className={classes.icon}
@@ -156,7 +157,7 @@ const Dropzone = ({
           <MantineDropzone.Idle>
             <ThemeIcon
               size={72}
-              radius="xl"
+              radius={24}
               variant="light"
               className={classes.icon}
               aria-hidden="true"
@@ -165,7 +166,13 @@ const Dropzone = ({
             </ThemeIcon>
           </MantineDropzone.Idle>
 
-          <Text ta="center" fw={700} size="xl" mt="md" className={classes.title}>
+          <Text
+            ta="center"
+            fw={600}
+            size="xl"
+            mt="md"
+            className={classes.title}
+          >
             {title || <FormattedMessage id="upload.dropzone.title" />}
           </Text>
 
@@ -185,9 +192,7 @@ const Dropzone = ({
               through to the dropzone itself, which opens the file picker.
             */}
             <Button
-              variant="light"
               size="md"
-              radius="xl"
               leftSection={<TbPlus size={16} />}
               component="span"
               disabled={isUploading}

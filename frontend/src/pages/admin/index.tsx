@@ -2,7 +2,13 @@ import { Center, SimpleGrid, Text, ThemeIcon } from "@mantine/core";
 import { createStyles } from "@mantine/emotion";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { TbChevronRight, TbLink, TbRefresh, TbSettings, TbUsers } from "react-icons/tb";
+import {
+  TbChevronRight,
+  TbLink,
+  TbRefresh,
+  TbSettings,
+  TbUsers,
+} from "react-icons/tb";
 import { FormattedMessage } from "react-intl";
 import Meta from "../../components/Meta";
 import GlassCard from "../../components/core/GlassCard";
@@ -115,7 +121,7 @@ const Admin = () => {
             </ThemeIcon>
 
             <div style={{ minWidth: 0 }}>
-              <Text fw={700}>{item.title}</Text>
+              <Text fw={600}>{item.title}</Text>
               <Text size="sm" c="dimmed">
                 {item.description}
               </Text>
@@ -131,7 +137,7 @@ const Admin = () => {
       </SimpleGrid>
 
       <Center mt="xl" mb="lg">
-        <Text size="xs" c="dimmed" className="lr-mono">
+        <Text size="xs" c="dimmed" className="lr-figure">
           <FormattedMessage id="admin.version" /> {process.env.VERSION}
         </Text>
       </Center>

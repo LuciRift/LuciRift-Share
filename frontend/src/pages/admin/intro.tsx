@@ -1,4 +1,12 @@
-import { Anchor, Button, Center, Container, Stack, Text, Title } from "@mantine/core";
+import {
+  Anchor,
+  Button,
+  Center,
+  Container,
+  Stack,
+  Text,
+  Title,
+} from "@mantine/core";
 import Link from "next/link";
 import { TbArrowRight, TbSettings } from "react-icons/tb";
 import Logo from "../../components/Logo";
@@ -20,12 +28,12 @@ const Intro = () => {
       <Container size="sm" py={48}>
         <Stack align="center" gap="xs" mb="xl">
           <Logo height={72} width={72} glow />
-          <Title order={2} ta="center" fw={800} mt="sm">
+          <Title order={2} ta="center" fw={600} mt="sm">
             Welcome to LuciRift Fileshare
           </Title>
         </Stack>
 
-        <GlassCard strong p="xl" radius="lg" className="lr-rise">
+        <GlassCard strong p="xl" className="lr-rise">
           <Stack gap="md">
             <Text className="lr-prose">
               Your instance is ready. A good next step is to set the application

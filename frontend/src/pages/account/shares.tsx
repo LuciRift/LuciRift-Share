@@ -91,7 +91,7 @@ const MyShares = () => {
         // lines, and holding the badge on the same line ellipsed it to
         // "Password protect...".
         <Group gap="xs">
-          <Text size="sm" fw={600} className="lr-mono lr-break-token">
+          <Text size="sm" fw={600} className="lr-figure lr-break-token">
             {share.id}
           </Text>
           {share.security.passwordProtected && (
@@ -126,7 +126,7 @@ const MyShares = () => {
       align: "right",
       nowrap: true,
       render: (share) => (
-        <Text size="sm" className="lr-mono">
+        <Text size="sm" className="lr-figure">
           {share.security.maxViews ? (
             <FormattedMessage
               id="account.shares.table.visitor-count"
@@ -174,7 +174,7 @@ const MyShares = () => {
         title={<FormattedMessage id="account.shares.title" />}
         description={<FormattedMessage id="account.shares.description" />}
         actions={
-          <Button component={Link} href="/upload" variant="light">
+          <Button component={Link} href="/upload">
             <FormattedMessage id="account.shares.button.create" />
           </Button>
         }
@@ -194,7 +194,7 @@ const MyShares = () => {
               title={t("account.shares.title.empty")}
               description={t("account.shares.description.empty")}
               action={
-                <Button component={Link} href="/upload" variant="light">
+                <Button component={Link} href="/upload">
                   <FormattedMessage id="account.shares.button.create" />
                 </Button>
               }
@@ -209,23 +209,31 @@ const MyShares = () => {
                 already labelled its actions; the pattern just was not
                 applied here.
               */}
-              <Tooltip label={t("account.shares.table.edit", { share: share.id })}>
+              <Tooltip
+                label={t("account.shares.table.edit", { share: share.id })}
+              >
                 <ActionIcon
+                  variant="subtle"
+                  color="gray"
                   component={Link}
                   href={`/share/${share.id}/edit`}
-                  color="orange"
-                  variant="light"
-                  aria-label={t("account.shares.table.edit", { share: share.id })}
+                  aria-label={t("account.shares.table.edit", {
+                    share: share.id,
+                  })}
                 >
                   <TbEdit size={17} />
                 </ActionIcon>
               </Tooltip>
 
-              <Tooltip label={t("account.shares.table.info", { share: share.id })}>
+              <Tooltip
+                label={t("account.shares.table.info", { share: share.id })}
+              >
                 <ActionIcon
-                  color="blue"
-                  variant="light"
-                  aria-label={t("account.shares.table.info", { share: share.id })}
+                  variant="subtle"
+                  color="gray"
+                  aria-label={t("account.shares.table.info", {
+                    share: share.id,
+                  })}
                   onClick={() =>
                     showShareInformationsModal(
                       modals,
@@ -238,22 +246,31 @@ const MyShares = () => {
                 </ActionIcon>
               </Tooltip>
 
-              <Tooltip label={t("account.shares.table.copy", { share: share.id })}>
+              <Tooltip
+                label={t("account.shares.table.copy", { share: share.id })}
+              >
                 <ActionIcon
-                  color="lucirift"
-                  variant="light"
-                  aria-label={t("account.shares.table.copy", { share: share.id })}
+                  variant="subtle"
+                  color="gray"
+                  aria-label={t("account.shares.table.copy", {
+                    share: share.id,
+                  })}
                   onClick={() => copyShareLink(share.id)}
                 >
                   <TbLink size={17} />
                 </ActionIcon>
               </Tooltip>
 
-              <Tooltip label={t("account.shares.table.delete", { share: share.id })}>
+              <Tooltip
+                label={t("account.shares.table.delete", { share: share.id })}
+              >
                 <ActionIcon
-                  color="red"
-                  variant="light"
-                  aria-label={t("account.shares.table.delete", { share: share.id })}
+                  variant="subtle"
+                  color="gray"
+                  className="lr-action-danger"
+                  aria-label={t("account.shares.table.delete", {
+                    share: share.id,
+                  })}
                   onClick={() => {
                     modals.openConfirmModal({
                       title: t("account.shares.modal.delete.title", {

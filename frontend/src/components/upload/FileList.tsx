@@ -51,7 +51,8 @@ const FileList = <T extends FileListItem = FileListItem>({
   };
 
   const indexOf = (file: T) => files.indexOf(file);
-  const isDeleted = (file: T) => !("uploadingProgress" in file) && !!file.deleted;
+  const isDeleted = (file: T) =>
+    !("uploadingProgress" in file) && !!file.deleted;
 
   const columns: DataColumn<T>[] = [
     {
@@ -87,7 +88,7 @@ const FileList = <T extends FileListItem = FileListItem>({
       align: "right",
       nowrap: true,
       render: (file) => (
-        <Text size="sm" c="dimmed" className="lr-mono">
+        <Text size="sm" c="dimmed" className="lr-figure">
           {byteToHumanSizeString(+file.size)}
         </Text>
       ),
@@ -118,8 +119,9 @@ const FileList = <T extends FileListItem = FileListItem>({
             {removable && (
               <Tooltip label={t("upload.filelist.remove", { name: file.name })}>
                 <ActionIcon
-                  color="red"
-                  variant="light"
+                  variant="subtle"
+                  color="gray"
+                  className="lr-action-danger"
                   size="lg"
                   aria-label={t("upload.filelist.remove", { name: file.name })}
                   onClick={() => remove(index)}
@@ -130,9 +132,12 @@ const FileList = <T extends FileListItem = FileListItem>({
             )}
 
             {restorable && (
-              <Tooltip label={t("upload.filelist.restore", { name: file.name })}>
+              <Tooltip
+                label={t("upload.filelist.restore", { name: file.name })}
+              >
                 <ActionIcon
-                  variant="light"
+                  variant="subtle"
+                  color="gray"
                   size="lg"
                   aria-label={t("upload.filelist.restore", { name: file.name })}
                   onClick={() => restore(index)}

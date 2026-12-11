@@ -2,6 +2,7 @@ import { Box, Group, Skeleton, Stack, Table, Text } from "@mantine/core";
 import { createStyles } from "@mantine/emotion";
 import { useMediaQuery } from "@mantine/hooks";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
+import GlassCard from "./GlassCard";
 import TableSortIcon, { type TableSort } from "./SortIcon";
 
 /**
@@ -31,6 +32,16 @@ export type DataColumn<T> = {
 };
 
 const useStyles = createStyles((theme) => ({
+  /**
+   * The table sits inside the same glass panel every other surface uses,
+   * rather than floating loose on the page. `overflow: hidden` is what lets
+   * the tinted header band and the last row meet the panel's 24px corners
+   * instead of squaring them off.
+   */
+  panel: {
+    overflow: "hidden",
+  },
+
   scroll: {
     display: "block",
     /* Still the escape hatch for a wide table on a tablet, but the card
@@ -179,84 +190,96 @@ const DataTable = <T,>({
   /* ---------------------------------------------------------------- table -- */
 
   return (
-    <Box className={classes.scroll}>
-      <Table highlightOnHover={!loading} verticalSpacing="md">
-        <Table.Thead>
-          <Table.Tr>
-            {columns.map((column) => (
-              <Table.Th
-                key={column.key}
-                style={{
-                  width: column.width,
-                  textAlign: column.align ?? "left",
-                }}
-              >
-                <Group gap={4} wrap="nowrap" justify={column.align === "right" ? "flex-end" : "flex-start"}>
-                  {column.label}
-                  {column.sortable && sort && setSort && (
-                    <TableSortIcon
-                      sort={sort}
-                      setSort={setSort}
-                      property={column.key}
-                      label={column.labelText}
-                    />
-                  )}
-                </Group>
-              </Table.Th>
-            ))}
-            {actions && (
-              <Table.Th style={{ textAlign: "right", width: 1 }}>
-                {/* Visually empty, but the column still needs a name. */}
-                <Box component="span" style={visuallyHidden}>
-                  {actionsLabel}
-                </Box>
-              </Table.Th>
-            )}
-          </Table.Tr>
-        </Table.Thead>
-
-        <Table.Tbody>
-          {loading
-            ? Array.from({ length: loadingRows }).map((_, i) => (
-                <Table.Tr key={i}>
-                  {columns.map((column) => (
-                    <Table.Td key={column.key}>
-                      <Skeleton height={20} />
-                    </Table.Td>
-                  ))}
-                  {actions && (
-                    <Table.Td>
-                      <Skeleton height={28} width={96} />
-                    </Table.Td>
-                  )}
-                </Table.Tr>
-              ))
-            : rows.map((row) => (
-                <Table.Tr key={rowKey(row)}>
-                  {columns.map((column) => (
-                    <Table.Td
-                      key={column.key}
-                      style={{
-                        textAlign: column.align ?? "left",
-                        whiteSpace: column.nowrap ? "nowrap" : undefined,
-                        maxWidth: column.width,
-                      }}
-                    >
-                      {column.render(row)}
-                    </Table.Td>
-                  ))}
-                  {actions && (
-                    <Table.Td>
-                      <Group gap={ACTION_GAP} justify="flex-end" wrap="nowrap">
-                        {actions(row)}
-                      </Group>
-                    </Table.Td>
-                  )}
-                </Table.Tr>
+    <GlassCard className={classes.panel} p={0}>
+      <Box className={classes.scroll}>
+        <Table highlightOnHover={!loading} verticalSpacing="md">
+          <Table.Thead>
+            <Table.Tr>
+              {columns.map((column) => (
+                <Table.Th
+                  key={column.key}
+                  style={{
+                    width: column.width,
+                    textAlign: column.align ?? "left",
+                  }}
+                >
+                  <Group
+                    gap={4}
+                    wrap="nowrap"
+                    justify={
+                      column.align === "right" ? "flex-end" : "flex-start"
+                    }
+                  >
+                    {column.label}
+                    {column.sortable && sort && setSort && (
+                      <TableSortIcon
+                        sort={sort}
+                        setSort={setSort}
+                        property={column.key}
+                        label={column.labelText}
+                      />
+                    )}
+                  </Group>
+                </Table.Th>
               ))}
-        </Table.Tbody>
-      </Table>
-    </Box>
+              {actions && (
+                <Table.Th style={{ textAlign: "right", width: 1 }}>
+                  {/* Visually empty, but the column still needs a name. */}
+                  <Box component="span" style={visuallyHidden}>
+                    {actionsLabel}
+                  </Box>
+                </Table.Th>
+              )}
+            </Table.Tr>
+          </Table.Thead>
+
+          <Table.Tbody>
+            {loading
+              ? Array.from({ length: loadingRows }).map((_, i) => (
+                  <Table.Tr key={i}>
+                    {columns.map((column) => (
+                      <Table.Td key={column.key}>
+                        <Skeleton height={20} />
+                      </Table.Td>
+                    ))}
+                    {actions && (
+                      <Table.Td>
+                        <Skeleton height={28} width={96} />
+                      </Table.Td>
+                    )}
+                  </Table.Tr>
+                ))
+              : rows.map((row) => (
+                  <Table.Tr key={rowKey(row)}>
+                    {columns.map((column) => (
+                      <Table.Td
+                        key={column.key}
+                        style={{
+                          textAlign: column.align ?? "left",
+                          whiteSpace: column.nowrap ? "nowrap" : undefined,
+                          maxWidth: column.width,
+                        }}
+                      >
+                        {column.render(row)}
+                      </Table.Td>
+                    ))}
+                    {actions && (
+                      <Table.Td>
+                        <Group
+                          gap={ACTION_GAP}
+                          justify="flex-end"
+                          wrap="nowrap"
+                        >
+                          {actions(row)}
+                        </Group>
+                      </Table.Td>
+                    )}
+                  </Table.Tr>
+                ))}
+          </Table.Tbody>
+        </Table>
+      </Box>
+    </GlassCard>
   );
 };
 

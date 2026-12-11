@@ -77,7 +77,7 @@ const MyReverseShares = () => {
         title={t("error.description")}
         description={t("error.msg.default")}
         action={
-          <Button onClick={() => refetch()} variant="light">
+          <Button onClick={() => refetch()}>
             <FormattedMessage id="common.button.retry" />
           </Button>
         }
@@ -147,7 +147,7 @@ const MyReverseShares = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      <Text maw={110} truncate size="sm" className="lr-mono">
+                      <Text maw={110} truncate size="sm" className="lr-figure">
                         {share.id}
                       </Text>
                     </Anchor>
@@ -174,11 +174,13 @@ const MyReverseShares = () => {
                     )}
 
                     <Tooltip
-                      label={t("account.shares.table.copy", { share: share.id })}
+                      label={t("account.shares.table.copy", {
+                        share: share.id,
+                      })}
                     >
                       <ActionIcon
-                        color="lucirift"
-                        variant="light"
+                        variant="subtle"
+                        color="gray"
                         size="md"
                         aria-label={t("account.shares.table.copy", {
                           share: share.id,
@@ -242,7 +244,7 @@ const MyReverseShares = () => {
       align: "right",
       nowrap: true,
       render: (reverseShare) => (
-        <Text size="sm" className="lr-mono">
+        <Text size="sm" className="lr-figure">
           {reverseShare.remainingUses}
         </Text>
       ),
@@ -254,7 +256,7 @@ const MyReverseShares = () => {
       align: "right",
       nowrap: true,
       render: (reverseShare) => (
-        <Text size="sm" c="dimmed" className="lr-mono">
+        <Text size="sm" c="dimmed" className="lr-figure">
           {byteToHumanSizeString(parseInt(reverseShare.maxShareSize))}
         </Text>
       ),
@@ -333,8 +335,8 @@ const MyReverseShares = () => {
             <>
               <Tooltip label={t("account.reverseShares.table.copy")}>
                 <ActionIcon
-                  color="lucirift"
-                  variant="light"
+                  variant="subtle"
+                  color="gray"
                   aria-label={t("account.reverseShares.table.copy")}
                   onClick={() => {
                     if (window.isSecureContext) {
@@ -355,8 +357,9 @@ const MyReverseShares = () => {
 
               <Tooltip label={t("account.reverseShares.table.delete")}>
                 <ActionIcon
-                  color="red"
-                  variant="light"
+                  variant="subtle"
+                  color="gray"
+                  className="lr-action-danger"
                   aria-label={t("account.reverseShares.table.delete")}
                   onClick={() => {
                     modals.openConfirmModal({

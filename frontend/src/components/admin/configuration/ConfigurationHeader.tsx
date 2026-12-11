@@ -30,8 +30,8 @@ const ConfigurationHeader = ({
         height: "100%",
         padding: "0 var(--mantine-spacing-md)",
         background: "var(--lr-glass-bg)",
-        backdropFilter: "blur(var(--lr-blur))",
-        WebkitBackdropFilter: "blur(var(--lr-blur))",
+        backdropFilter: "var(--lr-glass-filter)",
+        WebkitBackdropFilter: "var(--lr-glass-filter)",
         borderBottom: "1px solid var(--lr-glass-border)",
       }}
     >
@@ -53,20 +53,14 @@ const ConfigurationHeader = ({
           style={{ display: "flex", alignItems: "center", minHeight: 44 }}
         >
           <Group gap="sm">
-            <Logo height={32} width={32} glow />
-            <Text
-              fw={700}
-              style={{
-                fontFamily: "var(--font-display), var(--font-body), sans-serif",
-                letterSpacing: "-0.02em",
-              }}
-            >
+            <Logo height={32} width={32} />
+            <Text fw={600} style={{ letterSpacing: "-0.025em" }}>
               {config.get("general.appName")}
             </Text>
           </Group>
         </Link>
         <Button
-          variant="light"
+          variant="default"
           component={Link}
           href="/admin"
           visibleFrom="sm"

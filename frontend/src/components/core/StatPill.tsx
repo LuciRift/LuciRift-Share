@@ -54,7 +54,7 @@ const StatPill = ({
           {icon}
         </span>
       )}
-      <Text component="span" size="xs" fw={600} className="lr-mono">
+      <Text component="span" size="xs" fw={600} className="lr-figure">
         {value}
       </Text>
       {label && (

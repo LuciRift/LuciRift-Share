@@ -2,7 +2,7 @@ import { Global } from "@mantine/emotion";
 import { PROSE_WIDTH, TOUCH_TARGET } from "./tokens";
 
 /**
- * The Aurora Glass appearance layer.
+ * The appearance layer.
  *
  * Written against Mantine's documented static classes
  * (`.mantine-{Component}-{selector}`) and its `data-*` attributes, both of
@@ -57,16 +57,15 @@ const GlobalStyle = ({ fonts }: { fonts: GlobalFonts }) => {
         },
 
         /**
-         * `body` is deliberately left transparent so the html background
-         * shows through: the aurora lives on its own fixed layer
-         * (AuroraBackground), never on body. That keeps the backdrop out of
-         * the page's scroll and stacking context, and it keeps body's computed
-         * background-color at the plain scheme surface - which
-         * e2e/04-theme.spec.ts pins to rgb(255, 255, 255) in light mode.
+         * `body` carries no background of its own: the page tint, the overhead
+         * wash and the grid all live on the fixed PageBackdrop layer. That
+         * keeps the backdrop out of the page's scroll and stacking context,
+         * and it keeps body's computed background-color at the plain scheme
+         * surface - which e2e/04-theme.spec.ts pins to rgb(255, 255, 255) in
+         * light mode.
          */
         body: {
           minHeight: "100vh",
-          fontFeatureSettings: "\"cv11\", \"ss01\"",
           textRendering: "optimizeLegibility",
           WebkitFontSmoothing: "antialiased",
           MozOsxFontSmoothing: "grayscale",
@@ -75,6 +74,17 @@ const GlobalStyle = ({ fonts }: { fonts: GlobalFonts }) => {
         a: {
           color: "inherit",
           textDecoration: "none",
+        },
+
+        /**
+         * Headings are tightly tracked, and the tightening scales with size:
+         * -0.025em reads as confident on a 48px display line and as cramped
+         * on a 14px one. Mantine's `Title` sizes come from the theme; the
+         * tracking belongs here because it is appearance, not scale.
+         */
+        "h1, h2, h3, h4, h5, h6, .mantine-Title-root": {
+          letterSpacing: "-0.025em",
+          textWrap: "balance",
         },
 
         /* ------------------------------------------------------------------
@@ -86,21 +96,23 @@ const GlobalStyle = ({ fonts }: { fonts: GlobalFonts }) => {
          * wins depends on injection order. `html:root[...]` outranks Mantine's
          * `:root[...]` on specificity, so the result does not depend on order.
          *
-         * Each value is here because it failed a measured contrast check, not
-         * for taste:
-         *   dimmed/placeholder - gray.6 is 3.32:1 on white, under the 4.5:1
-         *     minimum for body text, and every secondary line uses it.
-         *   *-light-color - the `light` variant's text sits on a pale tint of
-         *     its own hue, so the stock shade 6 lands near 3:1. Shade 9 clears
-         *     4.5:1 for grey, red, green and the brand. Amber cannot: no shade
-         *     in Mantine's yellow or orange ramp reaches 4.5:1 on its own tint
-         *     (orange.9 peaks at 3.96), so those two get an explicit dark
-         *     value instead.
+         * The dimmed values pin secondary text to the two zinc shades the
+         * site uses - #52525B on light, #A1A1AA on dark - rather than letting
+         * Mantine pick from the tuple (it would take #D4D4D8 on dark, which
+         * is nearly as bright as body text and flattens the hierarchy). Both
+         * measure above 7:1 against their page.
+         *
+         * The `*-light-color` values are here because the stock ones failed a
+         * measured contrast check: the `light` variant's text sits on a pale
+         * tint of its own hue, so shade 6 lands near 3:1. Shade 9 clears
+         * 4.5:1 for grey, red, green and the brand. Amber cannot - no shade
+         * in Mantine's yellow or orange ramp reaches 4.5:1 on its own tint
+         * (orange.9 peaks at 3.96) - so those two get an explicit dark value.
          * ------------------------------------------------------------------ */
 
         "html:root[data-mantine-color-scheme=\"light\"]": {
-          "--mantine-color-dimmed": "#5f6672",
-          "--mantine-color-placeholder": "#5f6672",
+          "--mantine-color-dimmed": "var(--lr-fg-muted)",
+          "--mantine-color-placeholder": "var(--lr-fg-muted)",
           "--mantine-color-gray-light-color": "var(--mantine-color-gray-8)",
           "--mantine-color-red-light-color": "var(--mantine-color-red-9)",
           "--mantine-color-green-light-color": "var(--mantine-color-green-9)",
@@ -112,8 +124,8 @@ const GlobalStyle = ({ fonts }: { fonts: GlobalFonts }) => {
         },
 
         "html:root[data-mantine-color-scheme=\"dark\"]": {
-          "--mantine-color-dimmed": "#aeb6c2",
-          "--mantine-color-placeholder": "#aeb6c2",
+          "--mantine-color-dimmed": "var(--lr-fg-muted)",
+          "--mantine-color-placeholder": "var(--lr-fg-muted)",
           "--lr-danger-text": "var(--mantine-color-red-4)",
           "--mantine-color-anchor": "var(--mantine-color-lucirift-3)",
         },
@@ -153,6 +165,7 @@ const GlobalStyle = ({ fonts }: { fonts: GlobalFonts }) => {
           fontSize: "max(11px, var(--badge-fz))",
           textTransform: "none",
           letterSpacing: "0.01em",
+          fontWeight: 500,
         },
 
         ".mantine-Switch-track": {
@@ -184,7 +197,6 @@ const GlobalStyle = ({ fonts }: { fonts: GlobalFonts }) => {
         ":focus-visible": {
           outline: `2px solid ${theme.colors.lucirift[4]}`,
           outlineOffset: 2,
-          borderRadius: theme.radius.sm,
         },
 
         /* Mantine draws its own ring on these, so avoid doubling up. */
@@ -214,10 +226,15 @@ const GlobalStyle = ({ fonts }: { fonts: GlobalFonts }) => {
           whiteSpace: "nowrap",
         },
 
-        ".lr-mono": {
-          fontFamily: theme.fontFamilyMonospace,
+        /**
+         * Figures - byte counts, visitor counts, share IDs - stay in Rubik
+         * and get tabular figures, so columns line up without the typeface
+         * changing mid-sentence. Only genuine code uses the mono family.
+         */
+        ".lr-figure": {
           fontVariantNumeric: "tabular-nums",
-          letterSpacing: "-0.01em",
+          fontFeatureSettings: "\"tnum\"",
+          letterSpacing: "-0.005em",
         },
 
         ".lr-prose": {
@@ -226,82 +243,159 @@ const GlobalStyle = ({ fonts }: { fonts: GlobalFonts }) => {
         },
 
         /* ------------------------------------------------------------------
-         * Glass surfaces
+         * Glass
          *
-         * The sheen is a 1px gradient on the top edge, which is what reads as
-         * a light source catching the panel. `isolation` keeps the ::before
-         * from escaping into a parent's blend context.
+         * One recipe, used by every raised surface in the app - cards, the
+         * header pill, menus, modals, notifications, chips. The bright top
+         * edge is the first `inset` shadow in the recipe rather than a
+         * pseudo-element, which keeps it on rounded corners and costs
+         * nothing.
          * ------------------------------------------------------------------ */
 
         ".lr-glass": {
-          position: "relative",
-          isolation: "isolate",
           background: "var(--lr-glass-bg)",
-          backdropFilter: "blur(var(--lr-blur))",
-          WebkitBackdropFilter: "blur(var(--lr-blur))",
+          backdropFilter: "var(--lr-glass-filter)",
+          WebkitBackdropFilter: "var(--lr-glass-filter)",
           border: "1px solid var(--lr-glass-border)",
-          boxShadow: "var(--lr-elevation-md)",
-
-          "&::before": {
-            content: "\"\"",
-            position: "absolute",
-            insetInline: 0,
-            top: 0,
-            height: 1,
-            background:
-              "linear-gradient(90deg, transparent, var(--lr-glass-sheen), transparent)",
-            pointerEvents: "none",
-          },
+          boxShadow: "var(--lr-glass-shadow)",
         },
 
         ".lr-glass-strong": {
           background: "var(--lr-glass-bg-solid)",
-          backdropFilter: "blur(var(--lr-blur-strong))",
-          WebkitBackdropFilter: "blur(var(--lr-blur-strong))",
         },
 
-        /** Hover lift. Transform and shadow only - never width or height. */
+        /**
+         * The eyebrow chip that labels a section - a small glass pill with a
+         * brand dot. Lifted straight from the site, where it is what gives
+         * each section a title without a second heading level.
+         */
+        ".lr-eyebrow": {
+          display: "inline-flex",
+          alignItems: "center",
+          gap: "0.5rem",
+          padding: "0.25rem 0.75rem",
+          borderRadius: "var(--lr-radius-pill)",
+          fontSize: 12,
+          fontWeight: 500,
+          lineHeight: 1.5,
+          color: "var(--mantine-color-dimmed)",
+          background: "var(--lr-glass-bg)",
+          backdropFilter: "var(--lr-glass-filter)",
+          WebkitBackdropFilter: "var(--lr-glass-filter)",
+          border: "1px solid var(--lr-glass-border)",
+          boxShadow: "var(--lr-glass-shadow)",
+
+          "&::before": {
+            content: "\"\"",
+            width: 5,
+            height: 5,
+            borderRadius: "50%",
+            background: `var(--mantine-color-${theme.primaryColor}-filled)`,
+            flexShrink: 0,
+          },
+        },
+
+        /**
+         * Hover lift. `translate` and `scale` are animated as their own
+         * properties rather than through `transform`, so a component that
+         * also sets `transform` cannot cancel the lift - and neither
+         * triggers layout.
+         */
         ".lr-lift": {
-          transition:
-            "transform var(--lr-duration-fast) var(--lr-ease-out), box-shadow var(--lr-duration-fast) var(--lr-ease-out), border-color var(--lr-duration-fast) var(--lr-ease-out)",
+          transition: [
+            "border-color var(--lr-duration-medium) var(--lr-ease-out)",
+            "box-shadow var(--lr-duration-medium) var(--lr-ease-out)",
+            "translate var(--lr-duration-medium) var(--lr-ease-out)",
+            "scale var(--lr-duration-medium) var(--lr-ease-out)",
+          ].join(", "),
 
           "&:hover": {
-            transform: "translateY(-2px)",
-            boxShadow: "var(--lr-elevation-lg)",
-            borderColor: "var(--lr-glass-sheen)",
+            translate: "0 -3px",
+            boxShadow: "var(--lr-glass-shadow-hover)",
+            borderColor: "var(--lr-glass-border-strong)",
           },
 
           "&:active": {
-            transform: "translateY(0)",
+            translate: "0 -1px",
           },
         },
 
         /* ------------------------------------------------------------------
-         * Mantine component polish
+         * Buttons
          * ------------------------------------------------------------------ */
 
         /**
-         * Filled buttons keep their solid background-color - the glow is a
-         * box-shadow. e2e/04-theme.spec.ts reads the computed
-         * background-color of the submit button and requires exactly
-         * rgb(0, 49, 138), so a gradient fill here would fail the suite.
+         * Filled buttons keep their solid background-color: the sheen is a
+         * background *image* over it and the glow a box-shadow, so neither
+         * touches the computed `background-color`. e2e/04-theme.spec.ts reads
+         * that value on the submit button and requires exactly
+         * rgb(0, 49, 138), which a gradient fill would break.
          */
         ".mantine-Button-root": {
           fontWeight: 600,
-          letterSpacing: "-0.01em",
-          transition:
-            "transform var(--lr-duration-instant) var(--lr-ease-out), box-shadow var(--lr-duration-fast) var(--lr-ease-out), background-color var(--lr-duration-fast) var(--lr-ease-standard)",
+          letterSpacing: "-0.005em",
+          transition: [
+            "background-color var(--lr-duration-fast) var(--lr-ease-standard)",
+            "border-color var(--lr-duration-fast) var(--lr-ease-standard)",
+            "box-shadow var(--lr-duration-fast) var(--lr-ease-out)",
+            "translate var(--lr-duration-fast) var(--lr-ease-out)",
+          ].join(", "),
 
           "&:active:not(:disabled)": {
-            transform: "translateY(1px)",
+            translate: "0 1px",
           },
 
-          "&[data-variant=\"filled\"]": {
-            boxShadow: "var(--lr-glow-primary)",
+          /**
+           * `:not([data-variant])` is load-bearing. Mantine only writes
+           * `data-variant` when the prop is passed explicitly, and `filled`
+           * is the default - so a plain `<Button>`, which is most of them,
+           * carries no attribute at all. Matching only `[data-variant=
+           * "filled"]` silently skipped every primary action in the app.
+           */
+          "&:not([data-variant]), &[data-variant=\"filled\"]": {
+            backgroundImage: "var(--lr-action-sheen)",
+            /**
+             * The glow takes its hue from the button's own fill, so a
+             * destructive action glows red rather than brand blue.
+             * `--button-bg` is set by Mantine whenever `color` is given and
+             * absent on the primary, which is what the fallback covers.
+             */
+            boxShadow: [
+              "inset 0 1px 0 rgba(255, 255, 255, 0.22)",
+              "0 1px 2px rgba(0, 0, 0, 0.18)",
+              "0 8px 20px -8px color-mix(in oklab, var(--button-bg, var(--mantine-primary-color-filled)) 70%, transparent)",
+            ].join(", "),
 
             "&:hover:not(:disabled)": {
-              boxShadow: "var(--lr-glow-primary-hover)",
-              transform: "translateY(-1px)",
+              boxShadow: [
+                "inset 0 1px 0 rgba(255, 255, 255, 0.26)",
+                "0 1px 2px rgba(0, 0, 0, 0.2)",
+                "0 12px 28px -8px color-mix(in oklab, var(--button-bg, var(--mantine-primary-color-filled)) 85%, transparent)",
+              ].join(", "),
+              translate: "0 -1px",
+            },
+
+            "&:disabled, &[data-disabled]": {
+              backgroundImage: "none",
+              boxShadow: "none",
+            },
+          },
+
+          /**
+           * The secondary action, and the single most-reused shape on the
+           * site: the same glass as a card, in a pill.
+           */
+          "&[data-variant=\"default\"]": {
+            background: "var(--lr-glass-bg)",
+            backdropFilter: "var(--lr-glass-filter)",
+            WebkitBackdropFilter: "var(--lr-glass-filter)",
+            borderColor: "var(--lr-glass-border)",
+            boxShadow: "var(--lr-glass-shadow)",
+
+            "&:hover:not(:disabled)": {
+              borderColor: "var(--lr-glass-border-strong)",
+              boxShadow: "var(--lr-glass-shadow-hover)",
+              translate: "0 -1px",
             },
           },
         },
@@ -318,8 +412,11 @@ const GlobalStyle = ({ fonts }: { fonts: GlobalFonts }) => {
         ].join(", ")]: {
           position: "relative",
           overflow: "visible",
-          transition:
-            "transform var(--lr-duration-instant) var(--lr-ease-out), background-color var(--lr-duration-fast) var(--lr-ease-standard)",
+          transition: [
+            "scale var(--lr-duration-fast) var(--lr-ease-out)",
+            "background-color var(--lr-duration-fast) var(--lr-ease-standard)",
+            "color var(--lr-duration-fast) var(--lr-ease-standard)",
+          ].join(", "),
 
           "&::after": {
             content: "\"\"",
@@ -334,41 +431,83 @@ const GlobalStyle = ({ fonts }: { fonts: GlobalFonts }) => {
           },
 
           "&:hover:not(:disabled)": {
-            transform: "scale(1.06)",
+            scale: "1.08",
           },
 
           "&:active:not(:disabled)": {
-            transform: "scale(0.96)",
+            scale: "0.95",
           },
         },
 
-        /* Inputs: a calmer resting state, brand ring on focus. */
+        /**
+         * Row actions are quiet at rest and come forward on hover.
+         *
+         * They used to be four `light` icons in four different hues - orange
+         * edit, blue info, brand copy, red delete - repeated on every row, so
+         * a list of twenty shares showed eighty coloured chips and the eye had
+         * nowhere to rest. Colour now marks one thing only: the destructive
+         * action, and only once you are on it.
+         */
+        ".mantine-ActionIcon-root[data-variant=\"subtle\"]": {
+          color: "var(--mantine-color-dimmed)",
+
+          "&:hover:not(:disabled)": {
+            color: "var(--mantine-color-text)",
+            backgroundColor: "var(--lr-hover)",
+          },
+        },
+
+        ".lr-action-danger": {
+          "&:hover:not(:disabled), &:focus-visible": {
+            color: "var(--lr-danger-text)",
+            backgroundColor: "var(--mantine-color-red-light)",
+          },
+        },
+
+        /* ------------------------------------------------------------------
+         * Inputs
+         * ------------------------------------------------------------------ */
+
         ".mantine-TextInput-input, .mantine-PasswordInput-input, .mantine-NumberInput-input, .mantine-Textarea-input, .mantine-Select-input, .mantine-TagsInput-input, .mantine-MultiSelect-input":
           {
-            transition:
-              "border-color var(--lr-duration-fast) var(--lr-ease-standard), box-shadow var(--lr-duration-fast) var(--lr-ease-standard), background-color var(--lr-duration-fast) var(--lr-ease-standard)",
+            background: "var(--lr-glass-bg-subtle)",
+            borderColor: "var(--lr-glass-border)",
+            transition: [
+              "border-color var(--lr-duration-fast) var(--lr-ease-standard)",
+              "box-shadow var(--lr-duration-fast) var(--lr-ease-standard)",
+              "background-color var(--lr-duration-fast) var(--lr-ease-standard)",
+            ].join(", "),
+
+            "&:hover:not(:disabled):not(:focus)": {
+              borderColor: "var(--lr-glass-border-strong)",
+            },
 
             "&:focus, &:focus-within": {
+              background: "var(--lr-glass-bg)",
               borderColor: `var(--mantine-color-${theme.primaryColor}-filled)`,
               boxShadow: "0 0 0 3px var(--lr-focus-ring)",
             },
           },
 
         ".mantine-InputWrapper-label": {
-          fontWeight: 600,
+          fontWeight: 500,
+          fontSize: theme.fontSizes.sm,
           marginBottom: "0.35rem",
         },
 
-        /* Tables. The header row is a tinted, slightly sticky band. */
+        /* ------------------------------------------------------------------
+         * Surfaces
+         * ------------------------------------------------------------------ */
+
         ".mantine-Table-thead": {
           background: "var(--lr-glass-bg-subtle)",
         },
 
         ".mantine-Table-th": {
-          fontWeight: 600,
-          fontSize: theme.fontSizes.xs,
+          fontWeight: 500,
+          fontSize: 11,
           textTransform: "uppercase",
-          letterSpacing: "0.04em",
+          letterSpacing: "0.06em",
           color: "var(--mantine-color-dimmed)",
           whiteSpace: "nowrap",
         },
@@ -378,47 +517,61 @@ const GlobalStyle = ({ fonts }: { fonts: GlobalFonts }) => {
             "background-color var(--lr-duration-fast) var(--lr-ease-standard)",
         },
 
-        /* Modals get the strong glass treatment. */
+        ".mantine-Table-tbody tr[data-hover]:hover, .mantine-Table-tr[data-hover]:hover":
+          {
+            background: "var(--lr-hover)",
+          },
+
         ".mantine-Modal-content, .mantine-Modal-header": {
           background: "var(--lr-glass-bg-solid)",
-          backdropFilter: "blur(var(--lr-blur-strong))",
-          WebkitBackdropFilter: "blur(var(--lr-blur-strong))",
+          backdropFilter: "var(--lr-glass-filter)",
+          WebkitBackdropFilter: "var(--lr-glass-filter)",
         },
 
         ".mantine-Modal-content": {
           border: "1px solid var(--lr-glass-border)",
-          boxShadow: "var(--lr-elevation-xl)",
+          boxShadow: "var(--lr-glass-shadow-hover)",
         },
 
         ".mantine-Modal-title": {
-          fontFamily: "var(--font-display), var(--font-body), sans-serif",
           fontSize: theme.fontSizes.lg,
-          fontWeight: 700,
+          fontWeight: 600,
+          letterSpacing: "-0.025em",
         },
 
         ".mantine-Menu-dropdown, .mantine-Popover-dropdown": {
           background: "var(--lr-glass-bg-solid)",
-          backdropFilter: "blur(var(--lr-blur))",
-          WebkitBackdropFilter: "blur(var(--lr-blur))",
+          backdropFilter: "var(--lr-glass-filter)",
+          WebkitBackdropFilter: "var(--lr-glass-filter)",
           border: "1px solid var(--lr-glass-border)",
+          boxShadow: "var(--lr-glass-shadow)",
+        },
+
+        ".mantine-Menu-item": {
+          borderRadius: "var(--lr-radius-control)",
+          transition:
+            "background-color var(--lr-duration-instant) var(--lr-ease-standard)",
         },
 
         ".mantine-Notification-root": {
           background: "var(--lr-glass-bg-solid)",
-          backdropFilter: "blur(var(--lr-blur))",
-          WebkitBackdropFilter: "blur(var(--lr-blur))",
+          backdropFilter: "var(--lr-glass-filter)",
+          WebkitBackdropFilter: "var(--lr-glass-filter)",
           border: "1px solid var(--lr-glass-border)",
-          boxShadow: "var(--lr-elevation-lg)",
+          boxShadow: "var(--lr-glass-shadow-hover)",
         },
 
         ".mantine-Tabs-tab": {
-          fontWeight: 600,
-          transition:
-            "color var(--lr-duration-fast) var(--lr-ease-standard), border-color var(--lr-duration-fast) var(--lr-ease-standard)",
+          fontWeight: 500,
+          transition: [
+            "color var(--lr-duration-instant) var(--lr-ease-standard)",
+            "background-color var(--lr-duration-instant) var(--lr-ease-standard)",
+            "border-color var(--lr-duration-instant) var(--lr-ease-standard)",
+          ].join(", "),
         },
 
         /* ------------------------------------------------------------------
-         * Markdown blocks (imprint / privacy pages)
+         * Markdown blocks (imprint / privacy / share descriptions)
          *
          * Replaces hardcoded rgba(220,220,220,0.5) / rgba(50,50,50,0.5), which
          * bypassed the theme entirely and had to be kept in sync by hand.
@@ -441,20 +594,19 @@ const GlobalStyle = ({ fonts }: { fonts: GlobalFonts }) => {
         /* ------------------------------------------------------------------
          * Motion
          *
-         * `reduced-motion` is the fourth requirement of the glass style. The
-         * aurora stops drifting, reveals land instantly, and transitions
-         * collapse - but nothing disappears, so no information is lost.
+         * `reduced-motion` is one of the glass style's stated requirements.
+         * Reveals land instantly and transitions collapse - but nothing
+         * disappears, so no information is lost.
          * ------------------------------------------------------------------ */
 
         "@keyframes lr-rise": {
-          from: { opacity: 0, transform: "translateY(12px)" },
-          to: { opacity: 1, transform: "translateY(0)" },
+          from: { opacity: 0, translate: "0 12px" },
+          to: { opacity: 1, translate: "0 0" },
         },
 
-        "@keyframes lr-drift": {
-          "0%, 100%": { transform: "translate3d(0, 0, 0) scale(1)" },
-          "33%": { transform: "translate3d(3%, -4%, 0) scale(1.06)" },
-          "66%": { transform: "translate3d(-3%, 3%, 0) scale(0.97)" },
+        "@keyframes lr-pop": {
+          from: { opacity: 0, scale: "0.96" },
+          to: { opacity: 1, scale: "1" },
         },
 
         "@keyframes lr-shimmer": {
@@ -463,8 +615,12 @@ const GlobalStyle = ({ fonts }: { fonts: GlobalFonts }) => {
         },
 
         ".lr-rise": {
+          animation: "lr-rise var(--lr-duration-slow) var(--lr-ease-out) both",
+        },
+
+        ".lr-pop": {
           animation:
-            "lr-rise var(--lr-duration-slow) var(--lr-ease-spring) both",
+            "lr-pop var(--lr-duration-medium) var(--lr-ease-spring) both",
         },
 
         "@media (prefers-reduced-motion: reduce)": {

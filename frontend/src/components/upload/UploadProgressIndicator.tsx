@@ -32,7 +32,7 @@ const UploadProgressIndicator = ({ progress }: { progress: number }) => {
           thickness={3}
           size={28}
         />
-        <Text size="xs" c="dimmed" className="lr-mono" w={32}>
+        <Text size="xs" c="dimmed" className="lr-figure" w={32}>
           {percent}%
         </Text>
       </Group>

@@ -1,4 +1,11 @@
-import { ActionIcon, Group, Stack, Text, TextInput, Tooltip } from "@mantine/core";
+import {
+  ActionIcon,
+  Group,
+  Stack,
+  Text,
+  TextInput,
+  Tooltip,
+} from "@mantine/core";
 import { useClipboard } from "@mantine/hooks";
 import { useModals } from "@mantine/modals";
 import { useMemo, useState } from "react";
@@ -105,7 +112,7 @@ const FileList = ({
       align: "right",
       nowrap: true,
       render: (file) => (
-        <Text size="sm" c="dimmed" className="lr-mono">
+        <Text size="sm" c="dimmed" className="lr-figure">
           {file.size ? byteToHumanSizeString(parseInt(file.size)) : "-"}
         </Text>
       ),
@@ -135,6 +142,7 @@ const FileList = ({
             <Tooltip label={t("share.file.preview", { name: file.name })}>
               <ActionIcon
                 variant="subtle"
+                color="gray"
                 aria-label={t("share.file.preview", { name: file.name })}
                 onClick={() => showFilePreviewModal(share!.id, file, modals)}
               >
@@ -147,6 +155,7 @@ const FileList = ({
             <Tooltip label={t("share.file.copy-link", { name: file.name })}>
               <ActionIcon
                 variant="subtle"
+                color="gray"
                 aria-label={t("share.file.copy-link", { name: file.name })}
                 onClick={() => copyFileLink(file)}
               >
@@ -157,7 +166,8 @@ const FileList = ({
 
           <Tooltip label={t("share.file.download", { name: file.name })}>
             <ActionIcon
-              variant="light"
+              variant="subtle"
+              color="gray"
               aria-label={t("share.file.download", { name: file.name })}
               onClick={async () => {
                 await shareService.downloadFile(share!.id, file.id);

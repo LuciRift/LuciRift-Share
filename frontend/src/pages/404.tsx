@@ -14,23 +14,22 @@ const useStyles = createStyles((theme) => ({
   /**
    * The numeral was `theme.colors.gray[2]` - a near-white that vanished
    * entirely against the dark surface, so in dark mode the page showed a
-   * heading and a button above an empty gap. It is now a gradient clipped to
-   * the text, with a flat colour underneath for browsers without
-   * background-clip and as the value the gradient falls back to.
+   * heading and a button above an empty gap.
+   *
+   * It is now the page's own muted ink at low opacity: large, quiet, and
+   * correct in both schemes without a second colour to keep in step. It is
+   * decoration - the heading below says what happened - so it is hidden from
+   * assistive technology rather than read out as "404".
    */
   label: {
     textAlign: "center",
-    fontFamily: "var(--font-display), var(--font-body), sans-serif",
-    fontWeight: 800,
+    fontWeight: 600,
     fontSize: "clamp(7rem, 26vw, 14rem)",
     lineHeight: 1,
-    letterSpacing: "-0.04em",
+    letterSpacing: "-0.05em",
     marginBottom: theme.spacing.md,
-    color: `var(--mantine-color-${theme.primaryColor}-filled)`,
-    backgroundImage: "var(--lr-gradient-brand)",
-    WebkitBackgroundClip: "text",
-    backgroundClip: "text",
-    WebkitTextFillColor: "transparent",
+    color: "var(--mantine-color-dimmed)",
+    opacity: 0.35,
     userSelect: "none",
   },
 }));

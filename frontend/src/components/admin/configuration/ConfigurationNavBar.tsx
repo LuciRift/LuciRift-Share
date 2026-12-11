@@ -126,7 +126,7 @@ const ConfigurationNavBar = ({
 
       <Button
         mt="xl"
-        variant="light"
+        variant="default"
         component={Link}
         href="/admin"
         hiddenFrom="sm"

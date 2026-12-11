@@ -40,7 +40,7 @@ const TestEmailButton = ({
   return (
     <Button
       loading={isLoading}
-      variant="light"
+      variant="default"
       onClick={async () => {
         if (!configVariablesChanged) {
           setIsLoading(true);
