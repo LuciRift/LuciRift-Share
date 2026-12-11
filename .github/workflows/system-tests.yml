@@ -22,13 +22,15 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-node@v7
+      # No npm cache here, unlike the other workflows: this one also runs on
+      # v* tags, and a cache restored into a release-triggered run is the
+      # cache-poisoning path zizmor flags. `npm ci` resolves from the
+      # lockfile either way, so the cache only bought a little time.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "24"
-          cache: npm
-          cache-dependency-path: backend/package-lock.json
 
       # `npm ci` rather than `npm install`: the point of this job is to test the
       # dependency set that is actually committed.
@@ -43,7 +45,7 @@ jobs:
       # not explain.
       - name: Upload database and uploads on failure
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: backend-data
           path: |
