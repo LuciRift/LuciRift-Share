@@ -109,6 +109,7 @@ const FileList = ({
                   <Group position="right">
                     {shareService.doesFileSupportPreview(file.name) && (
                       <ActionIcon
+                        aria-label={t("share.file.preview", { name: file.name })}
                         onClick={() =>
                           showFilePreviewModal(share.id, file, modals)
                         }
@@ -119,6 +120,7 @@ const FileList = ({
                     )}
                     {!share.hasPassword && (
                       <ActionIcon
+                        aria-label={t("share.file.copy-link", { name: file.name })}
                         size={25}
                         onClick={() => copyFileLink(file)}
                       >
@@ -126,6 +128,7 @@ const FileList = ({
                       </ActionIcon>
                     )}
                     <ActionIcon
+                      aria-label={t("share.file.download", { name: file.name })}
                       size={25}
                       onClick={async () => {
                         await shareService.downloadFile(share.id, file.id);

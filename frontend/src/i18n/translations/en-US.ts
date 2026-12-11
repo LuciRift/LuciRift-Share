@@ -401,6 +401,12 @@ export default {
   "share.modal.error.invalid-password": "Invalid password",
 
   "share.button.download-all": "Download all",
+
+  // Accessible names for the icon-only row actions, which otherwise
+  // announce as just "button".
+  "share.file.preview": "Preview {name}",
+  "share.file.copy-link": "Copy link to {name}",
+  "share.file.download": "Download {name}",
   "share.notify.download-all-preparing":
     "The share is being prepared. Please try again in a few minutes.",
 
