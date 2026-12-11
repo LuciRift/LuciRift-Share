@@ -1,3 +1,93 @@
+# Changelog
+
+LuciRift Fileshare is a fork of [OttrBox](https://github.com/aottr/ottrbox), which is
+itself a fork of [Pingvin Share](https://github.com/stonith404/pingvin-share). Neither
+ancestor is still maintained. Entries from `1.15.0` downwards are their release notes,
+kept for provenance — the links inside them point at the upstream repositories, not
+this one.
+
+## [1.15.1](https://github.com/LuciRift/LuciRift-Share/releases/tag/v1.15.1) (2026-12-11)
+
+The first release published from this fork. It rebrands the project, closes the
+security defects inherited from upstream, moves every component onto a current version,
+and adds the CI that keeps it there.
+
+`1.15.0` was tagged and withdrawn: a workflow defect meant it published no usable image.
+
+### Security
+
+* **Rate limiting did nothing.** `@nestjs/throttler` has taken `ttl` in milliseconds
+  since v5, but the configuration still read `ttl: 60` — 100 requests per 60
+  *milliseconds*. Sign-in, sign-up and password reset were effectively unthrottled,
+  leaving both user passwords and share passwords open to brute force.
+* **TOTP password checks could not fail.** `verifyPassword` is `async` and was called
+  without `await`, so `if (!this.authService.verifyPassword(...))` tested a Promise and
+  was always false. Anyone holding a session could disable another user's two-factor
+  authentication without knowing their password.
+* **`X-Forwarded-For` was trusted unconditionally**, regardless of the documented
+  `TRUST_PROXY` setting, so any client could spoof its address and defeat IP-based rate
+  limiting. It is now driven by `TRUST_PROXY` and defaults to off.
+* **File metadata leaked between shares.** Files were looked up by id alone with no
+  check that they belonged to the share being served, so a visitor authorised for one
+  share could read filenames and sizes from any other.
+* **S3 object keys were built from the client-supplied filename**, so a name containing
+  `../` escaped the share's prefix. Keys are now derived from the file id, and the
+  display name is kept only in the database.
+* **The `access_token` cookie was readable from JavaScript**, so any cross-site
+  scripting flaw would have lifted a live session. It is now `httpOnly`, with a
+  separate non-sensitive cookie carrying the expiry the refresh timer needs.
+* **Expired password-reset tokens still worked** until an hourly job removed them,
+  leaving a leaked token valid for up to roughly two hours past its stated one-hour
+  lifetime. Expiry is now part of the lookup.
+* **`maxViews` could be overshot** by concurrent requests, because the view counter was
+  read, incremented and written back instead of incremented atomically.
+* **Inline previews could run script on the app's own origin.** SVG and HTML
+  attachments are now forced to download, and `X-Content-Type-Options: nosniff` is set.
+* **Password reset revealed whether an address was registered.** Unknown addresses now
+  take the same path, verified against a dummy hash so the timing matches too.
+
+### Bug Fixes
+
+* A share's zip is built on demand rather than returning 500 when it is missing.
+* Unknown share ids return 404 instead of 500.
+* Zip downloads could be truncated: the archive was marked ready when `finalize()`
+  resolved rather than when the write stream closed.
+* The malware scan could die silently on a share containing a partial upload.
+* Several Prisma failures were swallowed and surfaced later as confusing 500s.
+
+### Branding
+
+* Renamed throughout from OttrBox and Pingvin Share to **LuciRift Fileshare**, across
+  the apps, the seeded configuration, the email templates and all 34 locales. Existing
+  installations keep any value an administrator customised; only untouched defaults are
+  rewritten.
+* Primary colour is now `#00318A`.
+* The documentation site is rebranded and published at
+  <https://lucirift.github.io/LuciRift-Share/>.
+* Upstream's funding, Discord and demo links are removed. Attribution for both
+  ancestors is retained in `LICENSE` and `NOTICE`, as BSD-2-Clause requires.
+
+### Dependencies
+
+* Next.js 14.2.30 → 16.5.1, clearing unauthenticated remote-code-execution advisories
+  in the image optimizer.
+* React 18 → 19 and Mantine 6 → 9.
+* NestJS 11 → 12 and Prisma 6 → 7; the existing migrations replay unchanged.
+* `next-pwa` dropped. It was unmaintained since 2022 and the source of around ten
+  advisories, and its configuration cached nothing.
+* Docker base image `node:22-alpine` → `node:24-alpine`.
+* `npm audit --omit=dev` reports no advisories in either workspace.
+
+### Infrastructure
+
+* A Playwright suite covering sign-up, sign-in, share creation, upload, download,
+  password-protected shares, the admin screens, and both colour schemes. It was written
+  against the old frontend and run before and after the React 19 migration.
+* Eight workflows: CI, system tests, Docker image, Docker Compose, security scanning,
+  CodeQL, documentation and release. Every action is pinned to a commit SHA.
+* Release images are built for `linux/amd64` and `linux/arm64`, signed with cosign, and
+  published with SBOM and provenance attestations.
+
 ## [1.15.0](https://github.com/aottr/ottrbox/compare/v1.14.2...v1.15.0) (2025-12-21)
 
 
