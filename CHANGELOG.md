@@ -6,6 +6,83 @@ ancestor is still maintained. Entries from `1.15.0` downwards are their release 
 kept for provenance — the links inside them point at the upstream repositories, not
 this one.
 
+## [1.16.0](https://github.com/LuciRift/LuciRift-Share/compare/v1.15.1...v1.16.0) (2026-12-11)
+
+A rebuild of the web interface. The UI inherited from upstream was stock Mantine with
+the brand colour swapped in, and reading it turned up defects rather than only styling
+gaps: six screens were rendering their tables entirely unstyled, and the account menu
+could not be opened from the keyboard at all.
+
+Nothing in this release touches the API, the data model or authentication logic. There
+is no new runtime dependency, no configuration change, and no migration.
+
+### Features
+
+* **A new interface, "Aurora Glass".** Translucent surfaces over a fixed aurora
+  backdrop, with a floating glass top bar, hover lift, glow and staggered reveals.
+  Colours now come from one token layer rather than being written out per component.
+  `#00318A` remains the brand; dark mode uses a brighter shade of it, because the
+  near-black shade the theme was picking is what made dark mode look muddy.
+* **Self-hosted fonts.** Space Grotesk, DM Sans and JetBrains Mono are downloaded at
+  build time and served from the instance. A self-hosted file-sharing tool should not
+  make a request to a third party on every page view.
+* **Upload shows aggregate progress** - total percentage, files completed, bytes
+  transferred, and a smoothed rate and estimate. Uploading twenty files previously
+  showed nothing but a per-file ring.
+* **Tables reflow to cards on small screens** instead of scrolling sideways.
+* The share page gained a header carrying file count, total size and expiry; the
+  account page is now sectioned, with a separated danger zone; empty, expired and
+  not-found states are designed rather than bare text.
+
+### Security
+
+* **Fixed an open redirect** in the sign-in, two-factor and error-page redirects. The
+  guard only prefixed a missing leading slash, so a protocol-relative URL passed
+  straight through: `//evil.com` already starts with `/` and was returned unchanged,
+  sending the visitor to another origin. `/\evil.com` did the same, because a
+  backslash in a URL is normalised to a forward slash before the URL is resolved. The
+  value is now resolved against a fixed base and rejected unless it stayed on that
+  origin. Inherited from upstream; found by CodeQL on the pull request for this
+  release.
+
+### Bug Fixes
+
+* **Six screens rendered their tables completely unstyled.** They used raw
+  `<thead>` / `<tr>` / `<td>` inside the component library's `Table`, and cell styling
+  moved onto its subcomponents in Mantine 7 - so no padding, borders, hover or
+  striping reached any file list or share list.
+* **The account and shares menus were unreachable by keyboard.** Both hung their
+  dropdown off a `div`, which has no button role and takes no focus, so sign-out could
+  not be reached without a pointer.
+* **The upload page threw on load** when an email setting had never been stored:
+  `config.get` returns `undefined` for an unset key, so a boolean chain handed the
+  query layer `undefined` and it rejected the value, unmounting the page.
+* The 404 numeral was invisible in dark mode.
+* The share management table's loading skeleton had one fewer cell than its header.
+
+### Accessibility
+
+Measured against the running build in both colour schemes at 375, 768, 1024 and 1440,
+rather than inferred from the code - contrast computed against the composited
+background, since translucent surfaces have to be flattened before the figure means
+anything.
+
+* **Text contrast now clears 4.5:1 throughout.** The dimmed grey carrying most
+  secondary copy was 3.32:1 on white, form placeholders were 2.07:1, the "danger zone"
+  heading 3.28:1, and links in dark mode 3.12:1.
+* **Touch targets are at least 44x44.** Row actions were 25px, and the surrounding
+  controls - buttons, inputs, tabs, the password toggle, the menu button - were all
+  under the minimum. Row actions were also spaced so their targets no longer overlap
+  each other.
+* Icon-only controls are labelled, and labels name the row they act on, so a row's
+  actions are distinguishable from the fifty others on the page.
+* The default layout gained a `main` landmark; focus rings are visible on every
+  control and are never removed.
+* `prefers-reduced-motion` stops the backdrop and collapses every transition.
+* Badge labels no longer render at 9px in small caps, which was both hard to read and
+  wide enough to clip on a phone.
+* Fixed horizontal overflow at 375px on the share page.
+
 ## [1.15.1](https://github.com/LuciRift/LuciRift-Share/releases/tag/v1.15.1) (2026-12-11)
 
 The first release published from this fork. It rebrands the project, closes the
