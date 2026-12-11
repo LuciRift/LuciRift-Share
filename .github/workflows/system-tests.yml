@@ -28,9 +28,13 @@ jobs:
       # v* tags, and a cache restored into a release-triggered run is the
       # cache-poisoning path zizmor flags. `npm ci` resolves from the
       # lockfile either way, so the cache only bought a little time.
+      #
+      # package-manager-cache has to be set explicitly: setup-node v7 defaults
+      # it to true, so simply leaving `cache` out does not turn caching off.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "24"
+          package-manager-cache: false
 
       # `npm ci` rather than `npm install`: the point of this job is to test the
       # dependency set that is actually committed.

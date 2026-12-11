@@ -83,6 +83,9 @@ jobs:
             type=semver,pattern={{major}},prefix=v,enable=${{ github.event_name == 'release' || github.event_name == 'workflow_call' }}
             type=raw,value=latest,enable=${{ github.event_name == 'release' || github.event_name == 'workflow_call' }}
             type=raw,value=dev-{{sha}},enable=${{ github.event_name == 'push' }}
+            # Never pushed - a pull request builds with push: false - but the
+            # image still needs a name for the scan step to reference.
+            type=ref,event=pr
             type=raw,value=${{ inputs.tag }},enable=${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' }}
           labels: |
             org.opencontainers.image.title=LuciRift Fileshare
