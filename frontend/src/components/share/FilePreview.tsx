@@ -1,11 +1,4 @@
-import {
-  Button,
-  Center,
-  Stack,
-  Text,
-  Title,
-  useMantineTheme,
-} from "@mantine/core";
+import { Button, Center, Stack, Text, Title, useComputedColorScheme } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import Markdown, { MarkdownToJSX } from "markdown-to-jsx";
 import Link from "next/link";
@@ -82,7 +75,7 @@ const AudioPreview = () => {
     React.useContext(FilePreviewContext);
   return (
     <Center style={{ minHeight: 200 }}>
-      <Stack align="center" spacing={10} style={{ width: "100%" }}>
+      <Stack align="center" gap={10} style={{ width: "100%" }}>
         <audio controls style={{ width: "100%" }}>
           <source
             src={`/api/shares/${shareId}/files/${fileId}?download=false`}
@@ -123,7 +116,7 @@ const ImagePreview = () => {
 const TextPreview = () => {
   const { shareId, fileId } = React.useContext(FilePreviewContext);
   const [text, setText] = useState<string>("");
-  const { colorScheme } = useMantineTheme();
+  const colorScheme = useComputedColorScheme("light");
 
   useEffect(() => {
     api
@@ -159,16 +152,20 @@ const TextPreview = () => {
 
 const PdfPreview = () => {
   const { shareId, fileId } = React.useContext(FilePreviewContext);
-  if (typeof window !== "undefined") {
+
+  // Navigating is a side effect. Doing it inline made it a render-phase
+  // write, which React is free to run more than once.
+  useEffect(() => {
     window.location.href = `/api/shares/${shareId}/files/${fileId}?download=false`;
-  }
+  }, [shareId, fileId]);
+
   return null;
 };
 
 const UnSupportedFile = () => {
   return (
     <Center style={{ minHeight: 200 }}>
-      <Stack align="center" spacing={10}>
+      <Stack align="center" gap={10}>
         <Title order={3}>
           <FormattedMessage id="share.modal.file-preview.error.not-supported.title" />
         </Title>

@@ -16,14 +16,6 @@ const Shares = () => {
   const modals = useModals();
   const t = useTranslate();
 
-  const getShares = () => {
-    setIsLoading(true);
-    shareService.list().then((shares) => {
-      setShares(shares);
-      setIsLoading(false);
-    });
-  };
-
   const deleteShare = (share: MyShare) => {
     modals.openConfirmModal({
       title: t("admin.shares.edit.delete.title", {
@@ -49,13 +41,24 @@ const Shares = () => {
   };
 
   useEffect(() => {
-    getShares();
+    let active = true;
+
+    shareService.list().then((shares) => {
+      if (!active) return;
+
+      setShares(shares);
+      setIsLoading(false);
+    });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
     <>
       <Meta title={t("admin.shares.title")} />
-      <Group position="apart" align="baseline" mb={20}>
+      <Group justify="space-between" align="baseline" mb={20}>
         <Title mb={30} order={3}>
           <FormattedMessage id="admin.shares.title" />
         </Title>

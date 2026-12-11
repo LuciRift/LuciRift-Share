@@ -83,15 +83,15 @@ const MyShares = () => {
   return (
     <>
       <Meta title={t("account.reverseShares.title")} />
-      <Group position="apart" align="baseline" mb={20}>
-        <Group align="center" spacing={3} mb={30}>
+      <Group justify="space-between" align="baseline" mb={20}>
+        <Group align="center" gap={3} mb={30}>
           <Title order={3}>
             <FormattedMessage id="account.reverseShares.title" />
           </Title>
           <Tooltip
             position="bottom"
             multiline
-            width={220}
+            w={220}
             label={t("account.reverseShares.description")}
             events={{ hover: true, focus: false, touch: true }}
           >
@@ -109,14 +109,14 @@ const MyShares = () => {
               refetch,
             )
           }
-          leftIcon={<TbPlus size={20} />}
+          leftSection={<TbPlus size={20} />}
         >
           <FormattedMessage id="common.button.create" />
         </Button>
       </Group>
       {reverseShares.length == 0 ? (
         <Center style={{ height: "70vh" }}>
-          <Stack align="center" spacing={10}>
+          <Stack align="center" gap={10}>
             <Title order={3}>
               <FormattedMessage id="account.reverseShares.title.empty" />
             </Title>
@@ -156,7 +156,7 @@ const MyShares = () => {
                 <tr key={reverseShare.id}>
                   <td style={{ width: 220 }}>
                     {reverseShare.shares.length == 0 ? (
-                      <Text color="dimmed" size="sm">
+                      <Text c="dimmed" size="sm">
                         <FormattedMessage id="account.reverseShares.table.no-shares" />
                       </Text>
                     ) : (
@@ -178,7 +178,7 @@ const MyShares = () => {
                           </Accordion.Control>
                           <Accordion.Panel>
                             {reverseShare.shares.map((share) => (
-                              <Group key={share.id} mb={4} spacing="xs">
+                              <Group key={share.id} mb={4} gap="xs">
                                 <Anchor
                                   href={`${config.get("general.appUrl")}/share/${share.id}`}
                                   target="_blank"
@@ -235,7 +235,7 @@ const MyShares = () => {
                       : moment(reverseShare.shareExpiration).format("LLL")}
                   </td>
                   <td>
-                    <Group position="right">
+                    <Group justify="flex-end">
                       <ActionIcon
                         color="lucirift"
                         variant="light"

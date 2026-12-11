@@ -72,11 +72,15 @@ const TimespanInput = ({
       value={inputValue}
       min={0}
       max={999999}
-      precision={0}
+      decimalScale={0}
       rightSection={unitSelect}
       rightSectionWidth={120}
       onChange={(value) => {
-        const inputVal = value || 0;
+        // Mantine 7+ reports string | number here: the field can hold a
+        // partially typed value. Anything that is not a finite number counts
+        // as empty.
+        const parsed = typeof value === "number" ? value : Number(value);
+        const inputVal = Number.isFinite(parsed) ? parsed : 0;
         setInputValue(inputVal);
         onChange({ value: inputVal, unit });
       }}

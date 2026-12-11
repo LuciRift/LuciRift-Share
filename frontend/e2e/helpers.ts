@@ -54,7 +54,7 @@ export async function createShare(
 ) {
   await page.goto("/upload");
 
-  await page.locator('input[type="file"]').setInputFiles(options.files);
+  await page.locator("input[type=\"file\"]").setInputFiles(options.files);
 
   // The file list replaces the dropzone copy once something is staged.
   for (const file of options.files) {

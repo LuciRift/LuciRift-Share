@@ -24,15 +24,15 @@ export default [
       // correct thing to do here.
       "@next/next/no-location-assign-relative-destination": "off",
 
-      // eslint-plugin-react-hooks 7 ships the React Compiler rules. These two
-      // flag working code whose shape the compiler would prefer to see
-      // differently - setState on mount for data fetching, and in-place
-      // updates of state objects - rather than defects. They stay warnings
-      // until the React 19 / Mantine 9 migration, which is where reworking
-      // those components belongs; doing it now would mean rewriting most
-      // screens with no UI test suite to catch regressions.
-      "react-hooks/set-state-in-effect": "warn",
-      "react-hooks/immutability": "warn",
+      // The React Compiler rules from eslint-plugin-react-hooks 7. They were
+      // warnings while the app was on React 18 and Mantine 6; the sites they
+      // flagged turned out to be real defects - a route mirrored into state so
+      // no nav link was active until hydration, a config editor that wrote
+      // into its own state array without re-rendering, a file list that
+      // mutated its parent's array, a page navigation performed during render
+      // - and were fixed with the migration. Errors from here on.
+      "react-hooks/set-state-in-effect": "error",
+      "react-hooks/immutability": "error",
     },
   },
   {

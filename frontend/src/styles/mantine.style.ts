@@ -1,4 +1,4 @@
-import { MantineThemeOverride } from "@mantine/core";
+import { MantineTheme, MantineThemeOverride } from "@mantine/core";
 
 /**
  * LuciRift Fileshare brand palette.
@@ -29,7 +29,7 @@ export default <MantineThemeOverride>{
   primaryColor: "lucirift",
   components: {
     Modal: {
-      styles: (theme) => ({
+      styles: (theme: MantineTheme) => ({
         title: {
           fontSize: theme.fontSizes.lg,
           fontWeight: 700,

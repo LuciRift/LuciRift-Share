@@ -1,15 +1,15 @@
-import {
-  ColorScheme,
-  ColorSchemeProvider,
-  Container,
-  MantineProvider,
-  Stack,
-} from "@mantine/core";
-import { useColorScheme } from "@mantine/hooks";
+// Mantine 7 moved its own styles out of a JS-injected global and into real
+// stylesheets, so every package whose components are used has to be imported.
+import "@mantine/core/styles.css";
+import "@mantine/notifications/styles.css";
+import "@mantine/dropzone/styles.css";
+
+import { Container, MantineProvider, Stack } from "@mantine/core";
+import { emotionTransform, MantineEmotionProvider } from "@mantine/emotion";
 import { ModalsProvider } from "@mantine/modals";
 import { Notifications } from "@mantine/notifications";
 import axios from "axios";
-import { getCookie, setCookie } from "cookies-next";
+import { getCookie } from "cookies-next";
 import moment from "moment";
 import "moment/min/locales";
 import { GetServerSidePropsContext } from "next";
@@ -36,28 +36,23 @@ import globalStyle from "../styles/mantine.style";
 import Config from "../types/config.type";
 import { CurrentUser } from "../types/user.type";
 import i18nUtil from "../utils/i18n.util";
-import userPreferences from "../utils/userPreferences.util";
+import { emotionCache } from "../emotion/cache";
+import ColorSchemePreferenceMigration from "../components/core/ColorSchemePreferenceMigration";
 import Footer from "../components/footer/Footer";
 
 const excludeDefaultLayoutRoutes = ["/admin/config/[category]"];
 
 function App({ Component, pageProps }: AppProps) {
-  const systemTheme = useColorScheme(pageProps.colorScheme);
   const router = useRouter();
 
   const [queryClient] = useState(() => new QueryClient())
-  const [colorScheme, setColorScheme] = useState<ColorScheme>(systemTheme);
 
   const [user, setUser] = useState<CurrentUser | null>(pageProps.user);
-  const [route, setRoute] = useState<string>(pageProps.route);
+
 
   const [configVariables, setConfigVariables] = useState<Config[]>(
     pageProps.configVariables,
   );
-
-  useEffect(() => {
-    setRoute(router.pathname);
-  }, [router.pathname]);
 
   // Register the service worker. next-pwa used to inject this; it was removed
   // because it is unmaintained and pulled in a vulnerable build chain. The
@@ -89,21 +84,6 @@ function App({ Component, pageProps }: AppProps) {
     }
   }, []);
 
-  useEffect(() => {
-    const colorScheme =
-      userPreferences.get("colorScheme") == "system"
-        ? systemTheme
-        : userPreferences.get("colorScheme");
-
-    toggleColorScheme(colorScheme);
-  }, [systemTheme]);
-
-  const toggleColorScheme = (value: ColorScheme) => {
-    setColorScheme(value ?? "light");
-    setCookie("mantine-color-scheme", value ?? "light", {
-      sameSite: "lax",
-    });
-  };
 
   // Read straight from pageProps. This was `useRef(pageProps.language)`,
   // which captures only the value from the first render - so after a
@@ -138,16 +118,14 @@ function App({ Component, pageProps }: AppProps) {
             locale={language}
             defaultLocale={LOCALES.ENGLISH.code}
           >
-            <MantineProvider
-              withGlobalStyles
-              withNormalizeCSS
-              theme={{ colorScheme, ...globalStyle }}
-            >
-              <ColorSchemeProvider
-                colorScheme={colorScheme}
-                toggleColorScheme={toggleColorScheme}
+            <MantineEmotionProvider cache={emotionCache}>
+              <MantineProvider
+                theme={globalStyle}
+                defaultColorScheme="auto"
+                stylesTransform={emotionTransform}
               >
                 <GlobalStyle />
+                <ColorSchemePreferenceMigration />
                 <Notifications />
                 <ConfigContext.Provider
                   value={{
@@ -168,7 +146,7 @@ function App({ Component, pageProps }: AppProps) {
                       },
                     }}
                   >
-                    {excludeDefaultLayoutRoutes.includes(route) ? (
+                    {excludeDefaultLayoutRoutes.includes(router.pathname) ? (
                       <Component {...pageProps} />
                     ) : (
                       <>
@@ -189,8 +167,8 @@ function App({ Component, pageProps }: AppProps) {
                   </UserContext.Provider>
                   </ModalsProvider>
                 </ConfigContext.Provider>
-              </ColorSchemeProvider>
-            </MantineProvider>
+              </MantineProvider>
+            </MantineEmotionProvider>
           </IntlProvider>
         </HydrationBoundary>
         <ReactQueryDevtools initialIsOpen={false} />
@@ -206,12 +184,9 @@ App.getInitialProps = async ({ ctx }: { ctx: GetServerSidePropsContext }) => {
     user?: CurrentUser;
     configVariables?: Config[];
     route?: string;
-    colorScheme: ColorScheme;
     language?: string;
   } = {
     route: ctx.resolvedUrl,
-    colorScheme:
-      (getCookie("mantine-color-scheme", ctx) as ColorScheme) ?? "light",
   };
 
   if (ctx.req) {

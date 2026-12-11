@@ -137,3 +137,58 @@ jobs:
               caddy validate --adapter caddyfile --config "/etc/caddy/$(basename "$file")"
             echo "::endgroup::"
           done
+
+  e2e:
+    name: end-to-end
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # Both workspaces run: playwright.config.ts starts the real backend and
+      # the real frontend itself, so this exercises the shipped pair rather
+      # than a mocked API.
+      - name: Install backend
+        working-directory: backend
+        run: npm ci
+
+      - name: Generate Prisma client
+        working-directory: backend
+        run: npx prisma generate
+
+      - name: Build backend
+        working-directory: backend
+        run: npm run build
+
+      - name: Install frontend
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+
+      - name: Install Chromium
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      # `npm run prod` (the backend webServer command) applies migrations and
+      # seeds before serving, so the suite starts from a known empty database.
+      - name: Create the data directory
+        run: mkdir -p backend/data
+
+      - name: Run the suite
+        working-directory: frontend
+        run: npx playwright test
+
+      - name: Upload the report
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
+          retention-days: 7

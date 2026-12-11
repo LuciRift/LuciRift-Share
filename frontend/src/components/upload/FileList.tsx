@@ -70,28 +70,31 @@ const FileList = <T extends FileListItem = FileListItem>({
   files: T[];
   setFiles: (files: T[]) => void;
 }) => {
+  // These used to splice and assign into `files` before copying it, which
+  // mutated the array the parent holds in state: the copy handed to setFiles
+  // was already the mutated one, so anything comparing the previous value saw
+  // no change.
+  const withDeletedFlag = (index: number, deleted: boolean) =>
+    files.map((file, i) =>
+      i === index ? ({ ...file, deleted } as T) : file,
+    );
+
   const remove = (index: number) => {
     const file = files[index];
 
-    if ("uploadingProgress" in file) {
-      files.splice(index, 1);
-    } else {
-      files[index] = { ...file, deleted: true };
-    }
-
-    setFiles([...files]);
+    // A file still being uploaded has nothing on the server to mark as
+    // deleted, so it leaves the list outright.
+    setFiles(
+      "uploadingProgress" in file
+        ? files.filter((_, i) => i !== index)
+        : withDeletedFlag(index, true),
+    );
   };
 
   const restore = (index: number) => {
-    const file = files[index];
+    if ("uploadingProgress" in files[index]) return;
 
-    if ("uploadingProgress" in file) {
-      return;
-    } else {
-      files[index] = { ...file, deleted: false };
-    }
-
-    setFiles([...files]);
+    setFiles(withDeletedFlag(index, false));
   };
 
   const rows = files.map((file, i) => (

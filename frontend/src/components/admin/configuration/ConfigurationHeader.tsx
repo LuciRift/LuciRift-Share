@@ -1,18 +1,16 @@
-import {
-  Burger,
-  Button,
-  Group,
-  Header,
-  MediaQuery,
-  Text,
-  useMantineTheme,
-} from "@mantine/core";
+import { Burger, Button, Group, Text, useMantineTheme } from "@mantine/core";
 import Link from "next/link";
 import { Dispatch, SetStateAction } from "react";
 import { FormattedMessage } from "react-intl";
 import useConfig from "../../../hooks/config.hook";
 import Logo from "../../Logo";
 
+/**
+ * Renders the contents of the configuration header. Mantine 7 removed the
+ * standalone `Header` component, so the surrounding <header> element comes
+ * from AppShell.Header at the call site, and `MediaQuery` gave way to the
+ * `visibleFrom` / `hiddenFrom` props the components carry themselves.
+ */
 const ConfigurationHeader = ({
   isMobileNavBarOpened,
   setIsMobileNavBarOpened,
@@ -23,32 +21,39 @@ const ConfigurationHeader = ({
   const config = useConfig();
   const theme = useMantineTheme();
   return (
-    <Header height={60} p="md">
-      <div style={{ display: "flex", alignItems: "center", height: "100%" }}>
-        <MediaQuery largerThan="sm" styles={{ display: "none" }}>
-          <Burger
-            opened={isMobileNavBarOpened}
-            onClick={() => setIsMobileNavBarOpened((o) => !o)}
-            size="sm"
-            color={theme.colors.gray[6]}
-            mr="xl"
-          />
-        </MediaQuery>
-        <Group position="apart" w="100%">
-          <Link href="/" passHref>
-            <Group>
-              <Logo height={35} width={35} />
-              <Text weight={600}>{config.get("general.appName")}</Text>
-            </Group>
-          </Link>
-          <MediaQuery smallerThan="sm" styles={{ display: "none" }}>
-            <Button variant="light" component={Link} href="/admin">
-              <FormattedMessage id="common.button.go-back" />
-            </Button>
-          </MediaQuery>
-        </Group>
-      </div>
-    </Header>
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        height: "100%",
+        padding: "0 var(--mantine-spacing-md)",
+      }}
+    >
+      <Burger
+        opened={isMobileNavBarOpened}
+        onClick={() => setIsMobileNavBarOpened((o) => !o)}
+        size="sm"
+        color={theme.colors.gray[6]}
+        mr="xl"
+        hiddenFrom="sm"
+      />
+      <Group justify="space-between" w="100%">
+        <Link href="/" passHref>
+          <Group>
+            <Logo height={35} width={35} />
+            <Text fw={600}>{config.get("general.appName")}</Text>
+          </Group>
+        </Link>
+        <Button
+          variant="light"
+          component={Link}
+          href="/admin"
+          visibleFrom="sm"
+        >
+          <FormattedMessage id="common.button.go-back" />
+        </Button>
+      </Group>
+    </div>
   );
 };
 
