@@ -1,27 +1,30 @@
-import {
-  ActionIcon,
-  Box,
-  Group,
-  Skeleton,
-  Stack,
-  Table,
-  TextInput,
-} from "@mantine/core";
+import { ActionIcon, Group, Stack, Text, TextInput, Tooltip } from "@mantine/core";
 import { useClipboard } from "@mantine/hooks";
 import { useModals } from "@mantine/modals";
 import { useMemo, useState } from "react";
-import { TbDownload, TbEye, TbLink } from "react-icons/tb";
-import { FormattedMessage } from "react-intl";
+import { TbDownload, TbEye, TbFileOff, TbLink } from "react-icons/tb";
 import useTranslate from "../../hooks/useTranslate.hook";
 import shareService from "../../services/share.service";
 import { FileMetaData } from "../../types/File.type";
 import { Share } from "../../types/share.type";
 import { byteToHumanSizeString } from "../../utils/fileSize.util";
 import toast from "../../utils/toast.util";
-import TableSortIcon, { TableSort } from "../core/SortIcon";
+import { type TableSort } from "../core/SortIcon";
 import showFilePreviewModal from "./modals/showFilePreviewModal";
 import useConfig from "../../hooks/config.hook";
+import DataTable, { type DataColumn } from "../core/DataTable";
+import FileTypeIcon from "../core/FileTypeIcon";
+import EmptyState from "../core/EmptyState";
 
+/**
+ * The files in a share, as the recipient sees them.
+ *
+ * Moved onto `DataTable`: the rows were raw `<td>` inside Mantine's `Table`,
+ * which in Mantine 7+ means no theme styling reaches them at all. The actions
+ * keep the accessible names they had - `02-share.spec.ts` clicks
+ * "Download hello.txt" by name - but are now 44px targets with tooltips, and
+ * each file carries a type icon.
+ */
 const FileList = ({
   files,
   share,
@@ -59,9 +62,9 @@ const FileList = ({
   }, [files, sort]);
 
   const copyFileLink = (file: FileMetaData) => {
-
-    const link = `${config.get("general.appUrl")}/api/shares/${share!.id
-      }/files/${file.id}`;
+    const link = `${config.get("general.appUrl")}/api/shares/${
+      share!.id
+    }/files/${file.id}`;
 
     if (window.isSecureContext) {
       clipboard.copy(link);
@@ -71,93 +74,102 @@ const FileList = ({
         title: t("share.modal.file-link"),
         children: (
           <Stack align="stretch">
-            <TextInput variant="filled" value={link} />
+            <TextInput variant="filled" value={link} readOnly />
           </Stack>
         ),
       });
     }
   };
 
+  const columns: DataColumn<FileMetaData>[] = [
+    {
+      key: "name",
+      label: t("share.table.name"),
+      labelText: t("share.table.name"),
+      primary: true,
+      sortable: true,
+      render: (file) => (
+        <Group gap="sm" wrap="nowrap">
+          <FileTypeIcon name={file.name} size={34} />
+          <Text size="sm" fw={500} className="lr-break-token">
+            {file.name}
+          </Text>
+        </Group>
+      ),
+    },
+    {
+      key: "size",
+      label: t("share.table.size"),
+      labelText: t("share.table.size"),
+      sortable: true,
+      align: "right",
+      nowrap: true,
+      render: (file) => (
+        <Text size="sm" c="dimmed" className="lr-mono">
+          {file.size ? byteToHumanSizeString(parseInt(file.size)) : "-"}
+        </Text>
+      ),
+    },
+  ];
+
   return (
-    <Box sx={{ display: "block", overflowX: "auto" }}>
-      <Table>
-        <thead>
-          <tr>
-            <th>
-              <Group gap="xs">
-                <FormattedMessage id="share.table.name" />
-                <TableSortIcon sort={sort} setSort={setSort} property="name" />
-              </Group>
-            </th>
-            <th>
-              <Group gap="xs">
-                <FormattedMessage id="share.table.size" />
-                <TableSortIcon sort={sort} setSort={setSort} property="size" />
-              </Group>
-            </th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {isLoading || !share
-            ? skeletonRows
-            : sortedFiles.map((file, index) => (
-              <tr key={index}>
-                <td>{file.name}</td>
-                <td>{file.size ? byteToHumanSizeString(parseInt(file.size)) : "-"}</td>
-                <td>
-                  <Group justify="flex-end">
-                    {shareService.doesFileSupportPreview(file.name) && (
-                      <ActionIcon
-                        aria-label={t("share.file.preview", { name: file.name })}
-                        onClick={() =>
-                          showFilePreviewModal(share.id, file, modals)
-                        }
-                        size={25}
-                      >
-                        <TbEye />
-                      </ActionIcon>
-                    )}
-                    {!share.hasPassword && (
-                      <ActionIcon
-                        aria-label={t("share.file.copy-link", { name: file.name })}
-                        size={25}
-                        onClick={() => copyFileLink(file)}
-                      >
-                        <TbLink />
-                      </ActionIcon>
-                    )}
-                    <ActionIcon
-                      aria-label={t("share.file.download", { name: file.name })}
-                      size={25}
-                      onClick={async () => {
-                        await shareService.downloadFile(share.id, file.id);
-                      }}
-                    >
-                      <TbDownload />
-                    </ActionIcon>
-                  </Group>
-                </td>
-              </tr>
-            ))}
-        </tbody>
-      </Table>
-    </Box>
+    <DataTable<FileMetaData>
+      columns={columns}
+      rows={sortedFiles ?? []}
+      rowKey={(file) => file.id}
+      loading={isLoading || !share}
+      sort={sort}
+      setSort={setSort}
+      actionsLabel={t("common.table.actions")}
+      empty={
+        <EmptyState
+          icon={<TbFileOff size={34} />}
+          title={t("share.empty.title")}
+          description={t("share.empty.description")}
+          minHeight="30vh"
+        />
+      }
+      actions={(file) => (
+        <>
+          {shareService.doesFileSupportPreview(file.name) && (
+            <Tooltip label={t("share.file.preview", { name: file.name })}>
+              <ActionIcon
+                variant="subtle"
+                aria-label={t("share.file.preview", { name: file.name })}
+                onClick={() => showFilePreviewModal(share!.id, file, modals)}
+              >
+                <TbEye size={18} />
+              </ActionIcon>
+            </Tooltip>
+          )}
+
+          {!share!.hasPassword && (
+            <Tooltip label={t("share.file.copy-link", { name: file.name })}>
+              <ActionIcon
+                variant="subtle"
+                aria-label={t("share.file.copy-link", { name: file.name })}
+                onClick={() => copyFileLink(file)}
+              >
+                <TbLink size={18} />
+              </ActionIcon>
+            </Tooltip>
+          )}
+
+          <Tooltip label={t("share.file.download", { name: file.name })}>
+            <ActionIcon
+              variant="light"
+              aria-label={t("share.file.download", { name: file.name })}
+              onClick={async () => {
+                await shareService.downloadFile(share!.id, file.id);
+              }}
+            >
+              <TbDownload size={18} />
+            </ActionIcon>
+          </Tooltip>
+        </>
+      )}
+    />
   );
 };
-
-const skeletonRows = [...Array(5)].map((c, i) => (
-  <tr key={i}>
-    <td>
-      <Skeleton height={30} width={30} />
-    </td>
-    <td>
-      <Skeleton height={14} />
-    </td>
-    <td>
-      <Skeleton height={25} width={25} />
-    </td>
-  </tr>
-));
 
 export default FileList;

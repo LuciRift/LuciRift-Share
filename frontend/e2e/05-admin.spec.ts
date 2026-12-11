@@ -57,7 +57,12 @@ test.describe("administration", () => {
 
   test("the user administration page lists the administrator", async ({ page }) => {
     await page.goto("/admin/users");
-    await expect(page.getByRole("cell", { name: "e2eadmin" })).toBeVisible();
+    // `exact` matters: the row's edit and delete buttons name the user they
+    // act on ("Edit user e2eadmin"), so a substring match also hits the
+    // actions cell. The username cell is the one this test is about.
+    await expect(
+      page.getByRole("cell", { name: "e2eadmin", exact: true }),
+    ).toBeVisible();
   });
 
   test("the share administration page loads", async ({ page }) => {

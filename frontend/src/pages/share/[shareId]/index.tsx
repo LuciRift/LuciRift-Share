@@ -1,4 +1,4 @@
-import { Box, Group, Text, Title } from "@mantine/core";
+import { Badge, Group, Skeleton, Stack } from "@mantine/core";
 import { useModals } from "@mantine/modals";
 import { GetServerSidePropsContext } from "next";
 import { useEffect } from "react";
@@ -15,6 +15,10 @@ import { Share as ShareType } from "../../../types/share.type";
 import toast from "../../../utils/toast.util";
 import { byteToHumanSizeString } from "../../../utils/fileSize.util";
 import { AxiosError } from "axios";
+import { TbClockHour4, TbFiles, TbLock } from "react-icons/tb";
+import moment from "moment";
+import PageHeader from "../../../components/core/PageHeader";
+import StatPill from "../../../components/core/StatPill";
 
 export function getServerSideProps(context: GetServerSidePropsContext) {
   return {
@@ -31,6 +35,15 @@ const Share = ({ shareId }: { shareId: string }) => {
   });
 
   const t = useTranslate();
+
+  const totalSize =
+    share?.files?.reduce(
+      (total: number, file: { size: string }) => total + parseInt(file.size),
+      0,
+    ) || 0;
+
+  /* The backend sends a zero unix timestamp for "never expires". */
+  const hasExpiry = !!share && moment(share.expiration).unix() !== 0;
 
   const getShareToken = async (password?: string) => {
     await shareService
@@ -106,31 +119,70 @@ const Share = ({ shareId }: { shareId: string }) => {
         description={t("share.description")}
       />
 
-      <Group justify="space-between" mb="lg">
-        <Box style={{ maxWidth: "70%" }}>
-          <Title order={3}>{share?.name || share?.id}</Title>
-          <Text size="sm">{share?.description}</Text>
-          {share?.files?.length > 0 && (
-            <Text size="sm" c="dimmed" mt={5}>
-              <FormattedMessage
-                id="share.fileCount"
-                values={{
-                  count: share?.files?.length || 0,
-                  size: byteToHumanSizeString(
-                    share?.files?.reduce(
-                      (total: number, file: { size: string }) =>
-                        total + parseInt(file.size),
-                      0,
-                    ) || 0,
-                  ),
-                }}
-              />
-            </Text>
-          )}
-        </Box>
+      {/*
+        The receive header. Previously a title and one dimmed sentence; the
+        recipient now gets the figures as separate pills plus explicit badges
+        for the conditions that affect them - a password, or a share that will
+        expire - none of which were surfaced before.
+      */}
+      <PageHeader
+        title={
+          isLoading ? (
+            <Skeleton height={30} width={240} />
+          ) : (
+            share?.name || share?.id
+          )
+        }
+        description={share?.description}
+        actions={
+          share?.files.length > 1 ? (
+            <DownloadAllButton shareId={shareId} />
+          ) : undefined
+        }
+      />
 
-        {share?.files.length > 1 && <DownloadAllButton shareId={shareId} />}
-      </Group>
+      <Stack gap="sm" mb="lg">
+        <Group gap="xs" wrap="wrap">
+          {isLoading ? (
+            <Skeleton height={26} width={200} radius="xl" />
+          ) : (
+            <>
+              <StatPill
+                icon={<TbFiles size={13} />}
+                value={
+                  <FormattedMessage
+                    id="share.fileCount"
+                    values={{
+                      count: share?.files?.length || 0,
+                      size: byteToHumanSizeString(totalSize),
+                    }}
+                  />
+                }
+              />
+
+              {hasExpiry && (
+                <StatPill
+                  icon={<TbClockHour4 size={13} />}
+                  value={moment(share!.expiration).fromNow()}
+                  label={t("share.info.expires")}
+                />
+              )}
+            </>
+          )}
+        </Group>
+
+        {share?.hasPassword && (
+          <Group gap="xs">
+            <Badge
+              variant="light"
+              color="lucirift"
+              leftSection={<TbLock size={12} />}
+            >
+              {t("share.info.password-protected")}
+            </Badge>
+          </Group>
+        )}
+      </Stack>
 
       <FileList
         files={share?.files || []}

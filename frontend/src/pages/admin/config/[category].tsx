@@ -10,7 +10,7 @@ import {
   Text,
   Title,
 } from "@mantine/core";
-import { useMediaQuery } from "@mantine/hooks";
+import { createStyles } from "@mantine/emotion";
 
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
@@ -29,14 +29,42 @@ import configService from "../../../services/config.service";
 import { AdminConfig, UpdateConfig } from "../../../types/config.type";
 import { camelToKebab } from "../../../utils/string.util";
 import toast from "../../../utils/toast.util";
+import GlassCard from "../../../components/core/GlassCard";
 
+const useStyles = createStyles((theme, _, u) => ({
+  /**
+   * The settings rows were a `Group justify="space-between"` with the label
+   * at 40% and the control at 50% via inline styles, chosen by a
+   * `useMediaQuery` call - so the layout was wrong on the server and on the
+   * first client render, and the two columns never lined up between rows.
+   *
+   * A grid gives a real column boundary that every row shares, and it stacks
+   * at the breakpoint in CSS rather than after a hydration round-trip.
+   */
+  row: {
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr) minmax(0, 420px)",
+    alignItems: "center",
+    gap: theme.spacing.lg,
+    padding: `${theme.spacing.md} 0`,
+
+    "& + &": {
+      borderTop: "1px solid var(--lr-glass-border)",
+    },
+
+    [u.smallerThan("sm")]: {
+      gridTemplateColumns: "minmax(0, 1fr)",
+      gap: theme.spacing.xs,
+    },
+  },
+}));
 export default function AppShellDemo() {
   const router = useRouter();
   const t = useTranslate();
 
   const [isMobileNavBarOpened, setIsMobileNavBarOpened] = useState(false);
-  const isMobile = useMediaQuery("(max-width: 560px)");
   const config = useConfig();
+  const { classes } = useStyles();
 
   const categoryId = (router.query.category as string | undefined) ?? "general";
 
@@ -121,8 +149,7 @@ export default function AppShellDemo() {
         }}
         styles={{
           main: {
-            background:
-              "light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8))",
+            background: "var(--lr-surface-2)",
           },
         }}
       >
@@ -159,50 +186,55 @@ export default function AppShellDemo() {
                 <Title mb="md" order={3}>
                   {t("admin.config.category." + categoryId)}
                 </Title>
-                {configVariables.map((configVariable) => (
-                  <Group key={configVariable.key} justify="space-between">
-                    <Stack
-                      style={{ maxWidth: isMobile ? "100%" : "40%" }}
-                      gap={0}
-                    >
-                      <Title order={6}>
-                        <FormattedMessage
-                          id={`admin.config.${camelToKebab(
-                            configVariable.key,
-                          )}`}
-                        />
-                        {configVariable.experimental && <Badge color="yellow" size="sm" variant="outline" style={{ marginLeft: "5px" }}>Beta</Badge>}
-                      </Title>
+                <GlassCard p="xl" radius="lg">
+                  {configVariables.map((configVariable) => (
+                    <div key={configVariable.key} className={classes.row}>
+                      <div style={{ minWidth: 0 }}>
+                        <Group gap="xs" wrap="nowrap">
+                          <Title order={6}>
+                            <FormattedMessage
+                              id={`admin.config.${camelToKebab(
+                                configVariable.key,
+                              )}`}
+                            />
+                          </Title>
+                          {configVariable.experimental && (
+                            <Badge color="yellow" size="sm" variant="light">
+                              Beta
+                            </Badge>
+                          )}
+                        </Group>
 
-                      <Text
-                        sx={{
-                          whiteSpace: "pre-line",
-                        }}
-                        c="dimmed"
-                        size="sm"
-                        mb="xs"
-                      >
-                        <FormattedMessage
-                          id={`admin.config.${camelToKebab(
-                            configVariable.key,
-                          )}.description`}
-                          values={{ br: <br /> }}
+                        <Text
+                          style={{ whiteSpace: "pre-line" }}
+                          c="dimmed"
+                          size="sm"
+                          mt={4}
+                        >
+                          <FormattedMessage
+                            id={`admin.config.${camelToKebab(
+                              configVariable.key,
+                            )}.description`}
+                            values={{ br: <br /> }}
+                          />
+                        </Text>
+                      </div>
+
+                      <Box style={{ minWidth: 0 }}>
+                        <AdminConfigInput
+                          configVariable={configVariable}
+                          updateConfigVariable={updateConfigVariable}
                         />
-                      </Text>
-                    </Stack>
-                    <Stack></Stack>
-                    <Box style={{ width: isMobile ? "100%" : "50%" }}>
-                      <AdminConfigInput
-                        key={configVariable.key}
-                        configVariable={configVariable}
-                        updateConfigVariable={updateConfigVariable}
-                      />
-                    </Box>
-                  </Group>
-                ))}
-                {categoryId == "general" && (
-                  <LogoConfigInput logo={logo} setLogo={setLogo} />
-                )}
+                      </Box>
+                    </div>
+                  ))}
+
+                  {categoryId == "general" && (
+                    <div className={classes.row}>
+                      <LogoConfigInput logo={logo} setLogo={setLogo} />
+                    </div>
+                  )}
+                </GlassCard>
               </Stack>
               <Group mt="lg" justify="flex-end">
                 {categoryId == "smtp" && (

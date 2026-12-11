@@ -38,7 +38,8 @@ function CopyTextField(props: { link: string }) {
           setTextClicked(true);
         }
       }}
-      rightSectionWidth={62}
+      size="md"
+      rightSectionWidth={84}
       rightSection={
         <>
           <Tooltip
@@ -47,11 +48,17 @@ function CopyTextField(props: { link: string }) {
             offset={-2}
             openDelay={200}
           >
-            <a href={props.link}>
-              <ActionIcon>
-                <IoOpenOutline />
-              </ActionIcon>
-            </a>
+            <ActionIcon
+              component="a"
+              href={props.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="subtle"
+              size="md"
+              aria-label={t("common.text.navigate-to-link")}
+            >
+              <IoOpenOutline />
+            </ActionIcon>
           </Tooltip>
 
           {window.isSecureContext && (
@@ -61,7 +68,12 @@ function CopyTextField(props: { link: string }) {
               offset={-2}
               openDelay={200}
             >
-              <ActionIcon onClick={copyLink}>
+              <ActionIcon
+                onClick={copyLink}
+                variant="subtle"
+                size="md"
+                aria-label={t("common.button.clickToCopy")}
+              >
                 {checkState ? <TbCheck /> : <TbCopy />}
               </ActionIcon>
             </Tooltip>

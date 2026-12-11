@@ -1,4 +1,5 @@
-import { Button, Group, Title } from "@mantine/core";
+import { Box, Button } from "@mantine/core";
+import { createStyles } from "@mantine/emotion";
 import { useModals } from "@mantine/modals";
 import { cleanNotifications } from "@mantine/notifications";
 import { AxiosError } from "axios";
@@ -10,6 +11,8 @@ import Dropzone from "../../components/upload/Dropzone";
 import FileList from "../../components/upload/FileList";
 import showCompletedUploadModal from "../../components/upload/modals/showCompletedUploadModal";
 import showCreateUploadModal from "../../components/upload/modals/showCreateUploadModal";
+import UploadSummary from "../../components/upload/UploadSummary";
+import PageHeader from "../../components/core/PageHeader";
 import useConfig from "../../hooks/config.hook";
 import useConfirmLeave from "../../hooks/confirm-leave.hook";
 import useTranslate from "../../hooks/useTranslate.hook";
@@ -20,6 +23,38 @@ import { CreateShare, Share } from "../../types/share.type";
 import toast from "../../utils/toast.util";
 import { useRouter } from "next/router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { TbSend } from "react-icons/tb";
+import { byteToHumanSizeString } from "../../utils/fileSize.util";
+
+const useStyles = createStyles((theme, _, u) => ({
+  /**
+   * The share button sticks to the bottom of the viewport on a phone.
+   *
+   * With a long file list the only way to reach it before was to scroll past
+   * every row - the primary action of the page was the hardest thing on it to
+   * get to. On wider screens it stays in the header where it was.
+   */
+  actionBar: {
+    [u.smallerThan("sm")]: {
+      position: "sticky",
+      bottom: 0,
+      zIndex: 50,
+      padding: theme.spacing.sm,
+      marginInline: `calc(${theme.spacing.md} * -1)`,
+      background: "var(--lr-glass-bg-solid)",
+      backdropFilter: "blur(var(--lr-blur))",
+      WebkitBackdropFilter: "blur(var(--lr-blur))",
+      borderTop: "1px solid var(--lr-glass-border)",
+      paddingBottom: `calc(${theme.spacing.sm} + env(safe-area-inset-bottom, 0px))`,
+    },
+  },
+
+  actionButton: {
+    [u.smallerThan("sm")]: {
+      width: "100%",
+    },
+  },
+}));
 
 const promiseLimit = pLimit(3);
 let errorToastShown = false;
@@ -41,6 +76,7 @@ const Upload = ({
   const modals = useModals();
   const router = useRouter();
   const t = useTranslate();
+  const { classes } = useStyles();
 
   const queryClient = useQueryClient();
 
@@ -54,10 +90,16 @@ const Upload = ({
     enabled: isUploading,
   });
 
-  const enableRecipientRetrieval = !isReverseShare
-    && config.get("email.enableShareEmailRecipients")
-    && config.get("email.enableShareEmailPastRecipients")
-    && !!user;
+  // `config.get` is typed `any` and yields undefined for a key the instance
+  // has not stored, so this chain produced undefined rather than false and
+  // React Query rejected it ("Expected enabled to be a boolean"), taking the
+  // page down with it. Pre-existing; the cast is what the && chain needs.
+  const enableRecipientRetrieval = Boolean(
+    !isReverseShare &&
+      config.get("email.enableShareEmailRecipients") &&
+      config.get("email.enableShareEmailPastRecipients") &&
+      user,
+  );
 
   const { data: pastRecipients } = useQuery({
     queryKey: ["share.pastRecipients"],
@@ -225,21 +267,44 @@ const Upload = ({
     }
   }, [files]);
 
+  const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
+
+  const shareButton = (
+    <Button
+      size="md"
+      className={classes.actionButton}
+      leftSection={<TbSend size={17} />}
+      loading={isUploading}
+      disabled={files.length <= 0}
+      onClick={() => showCreateUploadModalCallback(files)}
+    >
+      <FormattedMessage id="common.button.share" />
+    </Button>
+  );
+
   return (
     <>
       <Meta title={t("upload.title")} />
-      <Group justify={name ? "space-between" : "flex-end"} mb={20}>
-        {name && (
-          <Title order={3}>{name}</Title>
-        )}
-        <Button
-          loading={isUploading}
-          disabled={files.length <= 0}
-          onClick={() => showCreateUploadModalCallback(files)}
-        >
-          <FormattedMessage id="common.button.share" />
-        </Button>
-      </Group>
+
+      <PageHeader
+        title={name ?? t("upload.title")}
+        description={
+          files.length > 0 ? (
+            <FormattedMessage
+              id="upload.header.selected"
+              values={{
+                count: files.length,
+                size: byteToHumanSizeString(totalBytes),
+              }}
+            />
+          ) : (
+            <FormattedMessage id="upload.header.description" />
+          )
+        }
+        /* Hidden on narrow screens, where the sticky bar below carries it. */
+        actions={<Box visibleFrom="sm">{shareButton}</Box>}
+      />
+
       <Dropzone
         title={
           !autoOpenCreateUploadModal && files.length > 0
@@ -250,8 +315,18 @@ const Upload = ({
         onFilesChanged={handleDropzoneFilesChanged}
         isUploading={isUploading}
       />
+
+      {/* Aggregate progress only matters once something is in flight. */}
+      {isUploading && files.length > 0 && <UploadSummary files={files} />}
+
       {files.length > 0 && (
         <FileList<FileUpload> files={files} setFiles={setFiles} />
+      )}
+
+      {files.length > 0 && (
+        <Box className={classes.actionBar} mt="lg" hiddenFrom="sm">
+          {shareButton}
+        </Box>
       )}
     </>
   );

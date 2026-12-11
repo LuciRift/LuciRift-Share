@@ -1,11 +1,8 @@
-import {
-  Group,
-  Text,
-} from "@mantine/core";
+import { Button, Group, Stack, Text, ThemeIcon } from "@mantine/core";
 import { createStyles } from "@mantine/emotion";
 import { Dropzone as MantineDropzone } from "@mantine/dropzone";
 import { ForwardedRef, useRef } from "react";
-import { TbCloudUpload } from "react-icons/tb";
+import { TbCloudUpload, TbPlus, TbX } from "react-icons/tb";
 import { FormattedMessage } from "react-intl";
 import useTranslate from "../../hooks/useTranslate.hook";
 import { FileUpload } from "../../types/File.type";
@@ -14,26 +11,75 @@ import toast from "../../utils/toast.util";
 
 const useStyles = createStyles((theme, _, u) => ({
   wrapper: {
-    position: "relative",
-    marginBottom: 30,
+    marginBottom: theme.spacing.xl,
   },
 
+  /**
+   * The dropzone is the hero of the product, so it is a large glass panel
+   * rather than the thin bordered box it was. Mantine's own dropzone styles
+   * are overridden here because its default border and background would sit
+   * on top of the glass.
+   */
   dropzone: {
-    borderWidth: 1,
-    paddingBottom: 50,
-  },
+    position: "relative",
+    overflow: "hidden",
+    minHeight: 260,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: `calc(${theme.spacing.xl} * 1.5) ${theme.spacing.xl}`,
+    background: "var(--lr-glass-bg)",
+    backdropFilter: "blur(var(--lr-blur))",
+    WebkitBackdropFilter: "blur(var(--lr-blur))",
+    border: "2px dashed var(--lr-glass-border)",
+    transition:
+      "border-color var(--lr-duration-medium) var(--lr-ease-out), background-color var(--lr-duration-medium) var(--lr-ease-out), transform var(--lr-duration-medium) var(--lr-ease-out), box-shadow var(--lr-duration-medium) var(--lr-ease-out)",
 
-  icon: {
-    color: theme.colors.gray[4],
+    [u.smallerThan("sm")]: {
+      minHeight: 200,
+      padding: theme.spacing.lg,
+    },
 
-    [u.dark]: {
-      color: theme.colors.dark[3],
+    "&:hover:not([data-disabled])": {
+      borderColor: `var(--mantine-color-${theme.primaryColor}-filled)`,
+    },
+
+    /**
+     * The drag-active state. Mantine sets data-accept while a valid drag is
+     * over the zone; previously nothing visual happened at all, so there was
+     * no confirmation the drop would land.
+     */
+    "&[data-accept]": {
+      borderColor: `var(--mantine-color-${theme.primaryColor}-filled)`,
+      borderStyle: "solid",
+      background: `var(--mantine-color-${theme.primaryColor}-light)`,
+      transform: "scale(1.01)",
+      boxShadow: "var(--lr-glow-primary-hover)",
+    },
+
+    "&[data-reject]": {
+      borderColor: "var(--mantine-color-red-filled)",
+      borderStyle: "solid",
+      background: "var(--mantine-color-red-light)",
+    },
+
+    "&[data-disabled]": {
+      opacity: 0.6,
+      cursor: "not-allowed",
     },
   },
 
-  control: {
-    position: "absolute",
-    bottom: -20,
+  icon: {
+    transition: "transform var(--lr-duration-medium) var(--lr-ease-spring)",
+
+    "[data-accept] &": {
+      transform: "translateY(-6px) scale(1.08)",
+    },
+  },
+
+  title: {
+    fontFamily: "var(--font-display), var(--font-body), sans-serif",
+    letterSpacing: "-0.02em",
   },
 }));
 
@@ -52,6 +98,7 @@ const Dropzone = ({
 
   const { classes } = useStyles();
   const openRef = useRef<(() => void) | null>(null);
+
   return (
     <div className={classes.wrapper}>
       <MantineDropzone
@@ -78,24 +125,80 @@ const Dropzone = ({
           }
         }}
         className={classes.dropzone}
-        radius="md"
+        radius="lg"
       >
-        <div style={{ pointerEvents: "none" }}>
-          <Group justify="center">
-            <TbCloudUpload size={50} />
-          </Group>
-          <Text ta="center" fw={700} size="lg" mt="xl">
+        <Stack align="center" gap="xs" style={{ pointerEvents: "none" }}>
+          <MantineDropzone.Accept>
+            <ThemeIcon
+              size={72}
+              radius="xl"
+              variant="filled"
+              className={classes.icon}
+              aria-hidden="true"
+            >
+              <TbCloudUpload size={36} />
+            </ThemeIcon>
+          </MantineDropzone.Accept>
+
+          <MantineDropzone.Reject>
+            <ThemeIcon
+              size={72}
+              radius="xl"
+              variant="light"
+              color="red"
+              className={classes.icon}
+              aria-hidden="true"
+            >
+              <TbX size={36} />
+            </ThemeIcon>
+          </MantineDropzone.Reject>
+
+          <MantineDropzone.Idle>
+            <ThemeIcon
+              size={72}
+              radius="xl"
+              variant="light"
+              className={classes.icon}
+              aria-hidden="true"
+            >
+              <TbCloudUpload size={36} />
+            </ThemeIcon>
+          </MantineDropzone.Idle>
+
+          <Text ta="center" fw={700} size="xl" mt="md" className={classes.title}>
             {title || <FormattedMessage id="upload.dropzone.title" />}
           </Text>
-          <Text ta="center" size="sm" mt="xs" c="dimmed">
+
+          <Text ta="center" size="sm" c="dimmed" maw={420}>
             <FormattedMessage
               id="upload.dropzone.description"
               values={{ maxSize: byteToHumanSizeString(maxShareSize) }}
             />
           </Text>
-        </div>
+
+          <Group mt="md">
+            {/*
+              A visible button as well as the whole-panel drop target. The
+              panel was already clickable, but nothing said so - and a drag
+              and drop affordance alone excludes anyone not using a pointer.
+              `pointer-events: none` on the stack means the click still falls
+              through to the dropzone itself, which opens the file picker.
+            */}
+            <Button
+              variant="light"
+              size="md"
+              radius="xl"
+              leftSection={<TbPlus size={16} />}
+              component="span"
+              disabled={isUploading}
+            >
+              <FormattedMessage id="upload.dropzone.button.browse" />
+            </Button>
+          </Group>
+        </Stack>
       </MantineDropzone>
     </div>
   );
 };
+
 export default Dropzone;
