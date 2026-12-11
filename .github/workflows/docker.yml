@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Custom tag for the image (optional)"
+        description: "Version to publish, e.g. v1.16.0 (optional)"
         required: false
       push_image:
         description: "Push the image to the registry"
@@ -44,6 +44,8 @@ jobs:
       push: ${{ steps.plan.outputs.push }}
       load: ${{ steps.plan.outputs.load }}
       targets: ${{ steps.plan.outputs.targets }}
+      raw_tag: ${{ steps.plan.outputs.raw_tag }}
+      release_tag: ${{ steps.plan.outputs.release_tag }}
     steps:
       - name: Decide what this build produces
         id: plan
@@ -57,6 +59,7 @@ jobs:
           IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
           PUSH_REQUESTED: ${{ inputs.push_image }}
           ARM_REQUESTED: ${{ inputs.multiarch }}
+          TAG: ${{ inputs.tag }}
         run: |
           # github.repository is LuciRift/LuciRift-Share, and Docker rejects
           # uppercase in a reference, so it cannot be used as the image name
@@ -93,6 +96,21 @@ jobs:
             echo "load=false" >> "$GITHUB_OUTPUT"
           fi
 
+          echo "raw_tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+          # A dispatched version gets a release's whole set of tags, "latest"
+          # included. Anything else gets only itself, because publishing
+          # "latest" from a name nobody can read as a version is how a scratch
+          # build ends up being what everyone pulls.
+          if printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "release_tag=${TAG}" >> "$GITHUB_OUTPUT"
+          else
+            echo "release_tag=" >> "$GITHUB_OUTPUT"
+            if [ -n "$TAG" ]; then
+              echo "::notice::$TAG is not a vX.Y.Z version, so it is the only tag published."
+            fi
+          fi
+
   build:
     needs: plan
     strategy:
@@ -120,18 +138,13 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         with:
           images: ${{ needs.plan.outputs.ref }}
+          # Only the labels matter to a published build: it is pushed by digest
+          # and the merge job below is what gives it every tag. These two are
+          # for the image this job keeps locally, which the scan step needs to
+          # be able to name.
           tags: |
-            type=semver,pattern={{version}},prefix=v,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
-            type=semver,pattern={{major}}.{{minor}},prefix=v,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
-            type=semver,pattern={{major}},prefix=v,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
-            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
-            # A tag push is still event_name "push", so exclude tag refs here
-            # or a release would also be published as a dev- image.
-            type=raw,value=dev-{{sha}},enable=${{ github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/') }}
-            # Never pushed - a pull request builds with push: false - but the
-            # image still needs a name for the scan step to reference.
             type=ref,event=pr
-            type=raw,value=${{ inputs.tag }},enable=${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' }}
+            type=raw,value=${{ needs.plan.outputs.raw_tag }},enable=${{ needs.plan.outputs.raw_tag != '' }}
           labels: |
             org.opencontainers.image.title=LuciRift Fileshare
             org.opencontainers.image.description=Self-hosted file sharing platform
@@ -225,14 +238,24 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         with:
           images: ${{ needs.plan.outputs.ref }}
+          # Every tag the image is published under is decided here, because
+          # this is the job that applies them.
           tags: |
             type=semver,pattern={{version}},prefix=v,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
             type=semver,pattern={{major}}.{{minor}},prefix=v,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
             type=semver,pattern={{major}},prefix=v,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
-            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            # A release's own tag carries the workflow file as it stood when the
+            # tag was cut, so a build that failed there cannot be re-run from
+            # it. Dispatching the version instead rebuilds that release's image
+            # under the same tags, from a workflow that works.
+            type=semver,pattern={{version}},prefix=v,value=${{ needs.plan.outputs.release_tag }},enable=${{ needs.plan.outputs.release_tag != '' }}
+            type=semver,pattern={{major}}.{{minor}},prefix=v,value=${{ needs.plan.outputs.release_tag }},enable=${{ needs.plan.outputs.release_tag != '' }}
+            type=semver,pattern={{major}},prefix=v,value=${{ needs.plan.outputs.release_tag }},enable=${{ needs.plan.outputs.release_tag != '' }}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') || needs.plan.outputs.release_tag != '' }}
+            # A tag push is still event_name "push", so exclude tag refs here
+            # or a release would also be published as a dev- image.
             type=raw,value=dev-{{sha}},enable=${{ github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/') }}
-            type=ref,event=pr
-            type=raw,value=${{ inputs.tag }},enable=${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' }}
+            type=raw,value=${{ needs.plan.outputs.raw_tag }},enable=${{ needs.plan.outputs.raw_tag != '' }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
