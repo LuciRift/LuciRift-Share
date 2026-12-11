@@ -12,7 +12,7 @@ export const configVariables = {
   general: {
     appName: {
       type: "string",
-      defaultValue: "OttrBox",
+      defaultValue: "LuciRift Fileshare",
       secret: false,
     },
     appUrl: {
@@ -88,7 +88,7 @@ export const configVariables = {
     },
     "redis-url": {
       type: "string",
-      defaultValue: "redis://ottrbox-redis:6379",
+      defaultValue: "redis://lucirift-redis:6379",
       secret: true,
     },
     ttl: {
@@ -127,7 +127,7 @@ export const configVariables = {
     shareRecipientsMessage: {
       type: "text",
       defaultValue:
-        "Hey!\n\n{creator} ({creatorEmail}) shared some files with you. You can view or download the files with this link: {shareUrl}\n\nThe share will expire {expires}.\n\nNote: {desc}\n\nShared securely with OttrBox 🦦",
+        "Hey!\n\n{creator} ({creatorEmail}) shared some files with you. You can view or download the files with this link: {shareUrl}\n\nThe share will expire {expires}.\n\nNote: {desc}\n\nShared securely with LuciRift Fileshare",
     },
     reverseShareSubject: {
       type: "string",
@@ -136,25 +136,25 @@ export const configVariables = {
     reverseShareMessage: {
       type: "text",
       defaultValue:
-        "Hey!\n\nA share was just created with your reverse share link: {shareUrl}\n\nShared securely with OttrBox 🦦",
+        "Hey!\n\nA share was just created with your reverse share link: {shareUrl}\n\nShared securely with LuciRift Fileshare",
     },
     resetPasswordSubject: {
       type: "string",
-      defaultValue: "OttrBox password reset",
+      defaultValue: "LuciRift Fileshare password reset",
     },
     resetPasswordMessage: {
       type: "text",
       defaultValue:
-        "Hey!\n\nYou requested a password reset. Click this link to reset your password: {url}\nThe link expires in an hour.\n\nOttrBox 🦦",
+        "Hey!\n\nYou requested a password reset. Click this link to reset your password: {url}\nThe link expires in an hour.\n\nLuciRift Fileshare",
     },
     inviteSubject: {
       type: "string",
-      defaultValue: "OttrBox invite",
+      defaultValue: "LuciRift Fileshare invite",
     },
     inviteMessage: {
       type: "text",
       defaultValue:
-        'Hey!\n\nYou were invited to OttrBox. Click this link to accept the invite: {url}\n\nYou can use the email "{email}" and the password "{password}" to sign in.\n\nOttrBox 🦦',
+        'Hey!\n\nYou were invited to LuciRift Fileshare. Click this link to accept the invite: {url}\n\nYou can use the email "{email}" and the password "{password}" to sign in.\n\nLuciRift Fileshare',
     },
   },
   smtp: {
@@ -450,7 +450,7 @@ const prisma = new PrismaClient({
     db: {
       url:
         process.env.DATABASE_URL ||
-        "file:../data/pingvin-share.db?connection_limit=1",
+        "file:../data/lucirift-share.db?connection_limit=1",
     },
   },
 });
@@ -529,8 +529,102 @@ async function migrateConfigVariables() {
   }
 }
 
+/**
+ * Brands this project shipped under before it was renamed to LuciRift
+ * Fileshare, newest first. `name` is the display name and `slug` the
+ * identifier form used in things like the default Redis URL.
+ */
+const LEGACY_BRANDS = [
+  { name: "OttrBox", slug: "ottrbox" },
+  { name: "Pingvin Share", slug: "pingvin" },
+];
+
+/**
+ * Mascot emoji that the old email templates were signed off with. They only
+ * ever appeared at the very end of a template, never inline, so they are
+ * handled separately from the brand name - the invite template used the plain
+ * name mid-sentence and the name-plus-mascot as its sign-off.
+ */
+const LEGACY_MASCOTS = ["\u{1F9A6}", "\u{1F427}"];
+
+const CURRENT_BRAND_NAME = "LuciRift Fileshare";
+const CURRENT_BRAND_SLUG = "lucirift";
+
+/**
+ * Reconstructs what a given current default looked like under each previous
+ * brand, so a stored value can be recognised as an untouched old default.
+ */
+function legacyVariantsOf(defaultValue: string): string[] {
+  const variants = new Set<string>();
+
+  for (const brand of LEGACY_BRANDS) {
+    const rebranded = defaultValue
+      .split(CURRENT_BRAND_NAME)
+      .join(brand.name)
+      .split(CURRENT_BRAND_SLUG)
+      .join(brand.slug);
+
+    variants.add(rebranded);
+    for (const mascot of LEGACY_MASCOTS) {
+      variants.add(`${rebranded} ${mascot}`);
+    }
+  }
+
+  variants.delete(defaultValue);
+  return [...variants];
+}
+
+/**
+ * Clears stored config values that are verbatim copies of a pre-rename default.
+ *
+ * The admin UI submits every field of a category when one is saved, so an
+ * instance that was configured before the rename has the old brand persisted
+ * as an explicit `value` - not as a NULL that would fall through to the new
+ * `defaultValue`. Those instances would keep sending emails signed "OttrBox"
+ * forever.
+ *
+ * Setting the value back to NULL (rather than writing the new brand in) means
+ * the variable tracks `defaultValue` again, so later wording changes flow
+ * through too. Values an administrator actually customised do not match any
+ * generated variant and are left exactly as they are.
+ */
+async function migrateLegacyBrandDefaults() {
+  const existingConfigVariables = await prisma.config.findMany();
+  let migrated = 0;
+
+  for (const existing of existingConfigVariables) {
+    // Never touch locked variables - internal.jwtSecret lives in `value`, and
+    // clearing it would invalidate every session and share token.
+    if (existing.locked) continue;
+    if (existing.value === null || existing.value === undefined) continue;
+
+    const seeded =
+      configVariables[existing.category]?.[existing.name];
+    const defaultValue = (seeded as { defaultValue?: string })?.defaultValue;
+    if (typeof defaultValue !== "string") continue;
+
+    if (!legacyVariantsOf(defaultValue).includes(existing.value)) continue;
+
+    await prisma.config.update({
+      where: {
+        name_category: { name: existing.name, category: existing.category },
+      },
+      data: { value: null },
+    });
+    migrated++;
+    console.log(
+      `[config] ${existing.category}.${existing.name} still held a pre-rename default; it now follows the current default.`,
+    );
+  }
+
+  if (migrated > 0) {
+    console.log(`[config] Migrated ${migrated} branded config value(s).`);
+  }
+}
+
 seedConfigVariables()
   .then(() => migrateConfigVariables())
+  .then(() => migrateLegacyBrandDefaults())
   .then(async () => {
     await prisma.$disconnect();
   })

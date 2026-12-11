@@ -3,7 +3,9 @@ id: introduction
 ---
 
 # Introduction
-Pingvin Share is self-hosted file sharing platform and an alternative for WeTransfer.
+
+LuciRift Fileshare is a self-hosted file sharing platform and an alternative to
+WeTransfer.
 
 ## Features
 
@@ -12,13 +14,21 @@ Pingvin Share is self-hosted file sharing platform and an alternative for WeTran
 - Set an expiration date for shares
 - Secure shares with visitor limits and passwords
 - Email recipients
-- Integration with ClamAV for security scans
+- Reverse shares
+- OIDC and LDAP authentication
+- TOTP two-factor authentication
+- Integration with ClamAV for malware scanning
+- Multiple storage providers: local disk and S3
 
-And more!
+## Getting started
 
-## Get to know Pingvin Share
+Head to [Installation](./setup/installation.md) to get an instance running, then
+[Configuration](./setup/configuration.md) to tailor it to your needs.
 
-- [Demo](https://pingvin-share.dev.eliasschneider.com)
-- [Review by DB Tech](https://www.youtube.com/watch?v=rWwNeZCOPJA)
+## Attribution
 
-<img src="https://user-images.githubusercontent.com/58886915/225038319-b2ef742c-3a74-4eb6-9689-4207a36842a4.png" width="700"/>
+LuciRift Fileshare is a fork of [OttrBox](https://github.com/aottr/ottrbox),
+itself a fork of
+[Pingvin Share](https://github.com/stonith404/pingvin-share) by Elias Schneider.
+Both upstream projects are unmaintained. LuciRift Fileshare carries their
+BSD 2-Clause licence and copyright notices.

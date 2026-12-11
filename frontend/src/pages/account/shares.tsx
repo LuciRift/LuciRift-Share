@@ -173,7 +173,7 @@ const MyShares = () => {
                         <TbInfoCircle />
                       </ActionIcon>
                       <ActionIcon
-                        color="victoria"
+                        color="lucirift"
                         variant="light"
                         size={25}
                         onClick={() => {

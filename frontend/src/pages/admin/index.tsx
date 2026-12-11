@@ -64,7 +64,7 @@ const Admin = () => {
               title: "Update",
               icon: TbRefresh,
               route:
-                "https://github.com/aottr/ottrbox/releases/latest",
+                "https://github.com/LuciRift/LuciRift-Share/releases/latest",
             },
           ]);
         }
@@ -91,7 +91,7 @@ const Admin = () => {
                     key={item.title}
                     className={classes.item}
                   >
-                    <item.icon color={theme.colors.victoria[8]} size={35} />
+                    <item.icon color={theme.colors[theme.primaryColor][8]} size={35} />
                     <Text mt={7}>{item.title}</Text>
                   </Paper>
                 </Col>

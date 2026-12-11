@@ -1,5 +1,5 @@
 # Base node image with common tools installed
-FROM node:22-alpine AS base
+FROM node:24-alpine AS base
 RUN apk add --no-cache curl caddy su-exec openssl
 
 # Stage 1: Frontend dependencies
@@ -49,6 +49,7 @@ WORKDIR /opt/app/backend
 COPY --from=backend-builder /opt/app/node_modules ./node_modules
 COPY --from=backend-builder /opt/app/dist ./dist
 COPY --from=backend-builder /opt/app/prisma ./prisma
+COPY --from=backend-builder /opt/app/scripts ./scripts
 COPY --from=backend-builder /opt/app/package.json ./
 COPY --from=backend-builder /opt/app/tsconfig.json ./
 

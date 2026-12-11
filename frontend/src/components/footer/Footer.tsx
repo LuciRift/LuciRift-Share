@@ -31,10 +31,10 @@ const Footer = () => {
           Powered by{" "}
           <Anchor
             size="xs"
-            href="https://github.com/aottr/ottrbox"
+            href="https://github.com/LuciRift/LuciRift-Share"
             target="_blank"
           >
-            OttrBox
+            LuciRift Fileshare
           </Anchor>
         </Text>
         <div>

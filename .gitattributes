@@ -1,0 +1,20 @@
+# Normalise text files in the repository to LF.
+* text=auto eol=lf
+
+# Files consumed by Linux inside the Docker image MUST be LF. The Dockerfile
+# COPYs these straight from the working tree, so a CRLF checkout on Windows
+# would otherwise ship broken scripts into Alpine.
+*.sh            text eol=lf
+Dockerfile      text eol=lf
+reverse-proxy/* text eol=lf
+
+# Binary assets: never touch.
+*.png  binary
+*.ico  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.db   binary

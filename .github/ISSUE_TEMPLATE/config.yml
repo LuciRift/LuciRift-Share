@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: 💬 Discord
-    url: https://discord.gg/hupa2vnUEu
-    about: For help and chatting with the community
+  - name: 📚 Documentation
+    url: https://lucirift.github.io/LuciRift-Share
+    about: Setup, configuration and upgrade guides
+  - name: 🔒 Report a security vulnerability
+    url: https://github.com/LuciRift/LuciRift-Share/security/advisories/new
+    about: Please report vulnerabilities privately, not as a public issue

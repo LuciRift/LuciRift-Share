@@ -15,7 +15,7 @@ export default class _Document extends Document {
           <link rel="apple-touch-icon" href="/img/icons/icon-128x128.png" />
 
           <meta name="robots" content="noindex" />
-          <meta name="theme-color" content="#46509e" />
+          <meta name="theme-color" content="#00318A" />
         </Head>
         <body>
           <Main />
