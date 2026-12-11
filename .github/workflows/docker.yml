@@ -111,7 +111,8 @@ jobs:
             fi
           fi
 
-  build:
+  arch:
+    name: image (${{ matrix.target.slug }})
     needs: plan
     strategy:
       fail-fast: false
@@ -216,7 +217,7 @@ jobs:
   # The per-architecture images are pushed untagged; this is what turns them
   # into one tagged, signed manifest list.
   merge:
-    needs: [plan, build]
+    needs: [plan, arch]
     if: needs.plan.outputs.push == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -282,7 +283,7 @@ jobs:
           done < <(jq -r '.tags[]' <<< "$DOCKER_METADATA_OUTPUT_JSON")
 
           # Each file in this directory is named after one architecture's
-          # digest; the build job uploads them with if-no-files-found: error.
+          # digest; the arch jobs upload them with if-no-files-found: error.
           shopt -s nullglob
           digests=(*)
           for digest in "${digests[@]}"; do
@@ -291,7 +292,7 @@ jobs:
 
           # Without a source, this would tag an image that is not there.
           if [ ${#digests[@]} -eq 0 ]; then
-            echo "No digests to merge: every build job must have uploaded one." >&2
+            echo "No digests to merge: every arch job must have uploaded one." >&2
             exit 1
           fi
 
@@ -320,3 +321,34 @@ jobs:
         # Keyless: the signature is bound to this workflow's OIDC identity, so
         # there is no private key to store or rotate.
         run: echo "$TAGS" | xargs -I {} cosign sign --yes "{}@${DIGEST}"
+
+  # Branch protection requires a check called "build", and a matrix job reports
+  # one context per leg - so after the split above, nothing was reporting under
+  # that name and the rule could never be satisfied. This is the single context
+  # that stands for the image having built, which also means adding a platform
+  # does not mean editing the protection rules to match.
+  build:
+    needs: [arch, merge]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Report whether the image built
+        env:
+          ARCH: ${{ needs.arch.result }}
+          MERGE: ${{ needs.merge.result }}
+        run: |
+          echo "per-architecture builds: $ARCH"
+          echo "manifest list: $MERGE"
+
+          if [ "$ARCH" != "success" ]; then
+            echo "::error::At least one architecture did not build."
+            exit 1
+          fi
+
+          # Skipped is a pass: nothing was pushed, so there was no manifest
+          # list to assemble.
+          if [ "$MERGE" != "success" ] && [ "$MERGE" != "skipped" ]; then
+            echo "::error::The architectures built but the manifest list did not."
+            exit 1
+          fi
