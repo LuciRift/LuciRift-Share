@@ -67,7 +67,12 @@ jobs:
           # bodies are included too - that is where the squashed subjects live.
           subjects="$(git log ${range:+$range} --pretty=format:'%s%n%b')"
 
-          if grep -qE '^[a-z]+(\([^)]*\))?!:|BREAKING[ -]CHANGE' <<< "$subjects"; then
+          # Both alternatives are anchored, and the footer needs its colon.
+          # Unanchored, `BREAKING[ -]CHANGE` matched the body of a commit that
+          # merely described the rule - and cut v2.0.0 instead of v1.16.1.
+          # Conventional Commits defines it as a footer, so a line start and a
+          # colon are what it actually requires.
+          if grep -qE '^[a-z]+(\([^)]*\))?!:|^BREAKING[ -]CHANGE:' <<< "$subjects"; then
             # Quoted because `patch` is also a command, and shellcheck reads
             # a bare `part=patch` as a missing $( ) around it (SC2209).
             part="major"
