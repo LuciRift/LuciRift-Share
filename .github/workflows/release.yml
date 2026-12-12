@@ -8,6 +8,13 @@ on:
       tag:
         description: "Existing tag to release"
         required: true
+  # release-on-merge.yml calls this once it has created the tag.
+  workflow_call:
+    inputs:
+      tag:
+        description: "Existing tag to release"
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -48,6 +55,10 @@ jobs:
   image:
     needs: release
     uses: ./.github/workflows/docker.yml
+    with:
+      tag: ${{ inputs.tag || github.ref_name }}
+      multiarch: true
+      push_image: true
     permissions:
       contents: read
       packages: write
