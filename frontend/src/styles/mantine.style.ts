@@ -3,87 +3,130 @@ import {
   type MantineColorsTuple,
   type MantineThemeOverride,
 } from "@mantine/core";
-import { ACCENT, BRAND, HEADER_HEIGHT } from "./tokens";
+import { BRAND, HEADER_HEIGHT, NEUTRAL, PAGE, RADIUS } from "./tokens";
 
 /**
- * The LuciRift Fileshare theme.
+ * The LuciRift Share theme.
  *
  * Division of labour between this file and global.style.tsx:
  *
  *   - Here: the design *decisions* Mantine itself understands - palettes,
  *     shades, fonts, radii, spacing, and per-component `defaultProps`. All of
  *     it is plain theme configuration, so it is applied predictably.
- *   - There: the Aurora Glass *appearance* - glass surfaces, glow, focus rings,
+ *   - There: the *appearance* - glass surfaces, the action glow, focus rings,
  *     hover lift - written against Mantine's documented static classes
  *     (`.mantine-{Component}-{selector}`) and `data-*` attributes.
  *
  * Keeping the appearance in one stylesheet rather than spreading `styles`
  * callbacks across the theme means every surface is defined once and the two
- * colour schemes cannot drift, which is what went wrong with the previous
- * `u.dark` branches.
+ * colour schemes cannot drift.
  */
+
+/**
+ * Mantine reads specific indices of the `dark` tuple for scheme chrome:
+ * index 7 is the body background, 6 the raised/input surface, 4 the dimmed
+ * text, 0 the brightest text. Zinc, to match lucirift.com - Mantine's stock
+ * dark tuple is a blue-grey that reads as navy next to a true near-black
+ * page, which is what made the old dark mode look like a different product.
+ */
+const DARK: MantineColorsTuple = [
+  "#FAFAFA",
+  "#E4E4E7",
+  "#D4D4D8",
+  "#A1A1AA",
+  "#71717A",
+  "#3F3F46",
+  "#27272A",
+  PAGE.dark, // body background - #09090B
+  "#0C0C0F",
+  "#060608",
+];
+
 const theme: MantineThemeOverride = createTheme({
   colors: {
     lucirift: [...BRAND] satisfies MantineColorsTuple,
-    aurora: [...ACCENT] satisfies MantineColorsTuple,
+    gray: [...NEUTRAL] satisfies MantineColorsTuple,
+    dark: DARK,
   },
 
   primaryColor: "lucirift",
 
   /**
-   * Light mode stays on index 6 (#00318A): it is the fork's brand colour and
-   * `e2e/04-theme.spec.ts` asserts filled controls compute to exactly
+   * Light mode stays on index 6 (#00318A): it is `--accent` on lucirift.com
+   * and `e2e/04-theme.spec.ts` asserts filled controls compute to exactly
    * rgb(0, 49, 138).
    *
-   * Dark mode moves to index 4 (#1A66F4). Mantine's default for dark is index
-   * 8 (#002261), a near-black navy that disappears into a dark surface - the
-   * single biggest reason the old dark mode looked unfinished.
+   * Dark mode moves to index 4 (#476BAB), which is the fill the site's own
+   * primary button paints on its near-black page. #00318A there is close to
+   * invisible.
    */
   primaryShade: { light: 6, dark: 4 },
 
   /**
-   * Resolved by next/font in _app.tsx, which self-hosts the files at build
-   * time. A self-hosted file-sharing tool should not call Google's CDN on
-   * every page view. The fallbacks cover the window before the font loads.
+   * Rubik, the LuciRift brand face, resolved by next/font in _app.tsx - which
+   * self-hosts the files at build time. A self-hosted file-sharing tool
+   * should not call Google's CDN on every page view. The fallbacks cover the
+   * window before the font loads.
+   *
+   * There is no separate display face: the site sets its headings in Rubik
+   * too, and the weight and tracking below are what make them read as
+   * display type. Monospace is kept for genuine code - fenced blocks in
+   * markdown descriptions - and nothing else.
    */
   fontFamily:
     "var(--font-body), -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif",
   fontFamilyMonospace:
     "var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace",
 
+  /**
+   * Weight 600 throughout, not 700/800. The site's headings are semibold and
+   * tightly tracked rather than heavy, which is what lets a 72px hero sit on
+   * a page without shouting. Negative tracking scales with size: it matters
+   * at display sizes and hurts legibility at small ones.
+   */
   headings: {
     fontFamily: "var(--font-display), var(--font-body), sans-serif",
-    fontWeight: "700",
+    fontWeight: "600",
     sizes: {
-      h1: { fontSize: "2.5rem", lineHeight: "1.15", fontWeight: "800" },
-      h2: { fontSize: "1.875rem", lineHeight: "1.2", fontWeight: "700" },
-      h3: { fontSize: "1.5rem", lineHeight: "1.25", fontWeight: "700" },
-      h4: { fontSize: "1.25rem", lineHeight: "1.3", fontWeight: "600" },
-      h5: { fontSize: "1.0625rem", lineHeight: "1.4", fontWeight: "600" },
-      h6: { fontSize: "0.9375rem", lineHeight: "1.4", fontWeight: "600" },
+      h1: {
+        fontSize: "clamp(2rem, 1.4rem + 2.4vw, 3rem)",
+        lineHeight: "1.05",
+        fontWeight: "600",
+      },
+      h2: { fontSize: "1.875rem", lineHeight: "1.2", fontWeight: "600" },
+      h3: { fontSize: "1.5rem", lineHeight: "1.25", fontWeight: "600" },
+      h4: { fontSize: "1.125rem", lineHeight: "1.4", fontWeight: "600" },
+      h5: { fontSize: "1rem", lineHeight: "1.45", fontWeight: "600" },
+      h6: { fontSize: "0.875rem", lineHeight: "1.45", fontWeight: "600" },
     },
   },
 
   defaultRadius: "md",
 
+  /**
+   * Two shapes and nothing in between, as on the site: `xl` is the 24px card
+   * and `md` the 14px control. `round` is the pill - buttons, nav links,
+   * badges and avatars all use it.
+   */
   radius: {
-    xs: "0.25rem",
-    sm: "0.5rem",
-    md: "0.75rem",
-    lg: "1rem",
-    xl: "1.5rem",
+    xs: RADIUS.chip,
+    sm: "12px",
+    md: RADIUS.control,
+    lg: RADIUS.panel,
+    xl: RADIUS.card,
   },
 
   /**
-   * Mapped to the elevation tokens so `shadow="md"` and the glass surfaces
-   * agree. The resolver publishes the same values as --lr-elevation-*.
+   * Mapped onto the one glass shadow so `shadow="md"` and a glass surface
+   * agree. The site uses a single elevation recipe; depth comes from the
+   * inset top edge, not from a stack of shadows.
    */
   shadows: {
-    xs: "0 1px 2px rgba(10, 22, 48, 0.06)",
-    sm: "var(--lr-elevation-sm)",
-    md: "var(--lr-elevation-md)",
-    lg: "var(--lr-elevation-lg)",
-    xl: "var(--lr-elevation-xl)",
+    xs: "0 1px 2px rgba(0, 0, 0, 0.08)",
+    sm: "var(--lr-glass-shadow)",
+    md: "var(--lr-glass-shadow)",
+    lg: "var(--lr-glass-shadow-hover)",
+    xl: "var(--lr-glass-shadow-hover)",
   },
 
   other: {
@@ -91,21 +134,23 @@ const theme: MantineThemeOverride = createTheme({
   },
 
   components: {
-    Button: { defaultProps: { radius: "md" } },
+    /** Pills. The site has no square buttons anywhere. */
+    Button: { defaultProps: { radius: "xl" } },
 
     /**
      * `lg` is 34px of visible control. The 44x44 touch minimum is met by an
      * invisible ::after hit area in global.style.tsx rather than by inflating
      * the icon, which would dominate the table rows these sit in.
      */
-    ActionIcon: { defaultProps: { radius: "md", size: "lg" } },
+    ActionIcon: { defaultProps: { radius: "xl", size: "lg" } },
 
-    Paper: { defaultProps: { radius: "md" } },
-    Card: { defaultProps: { radius: "lg" } },
+    Paper: { defaultProps: { radius: "xl" } },
+    Card: { defaultProps: { radius: "xl" } },
 
     Modal: {
-      defaultProps: { radius: "lg", centered: true, overlayProps: { blur: 4 } },
+      defaultProps: { radius: "xl", centered: true, overlayProps: { blur: 6 } },
     },
+    Drawer: { defaultProps: { radius: "xl" } },
 
     TextInput: { defaultProps: { radius: "md", size: "md" } },
     PasswordInput: { defaultProps: { radius: "md", size: "md" } },
@@ -129,14 +174,15 @@ const theme: MantineThemeOverride = createTheme({
       },
     },
 
-    Badge: { defaultProps: { radius: "sm" } },
-    Tooltip: { defaultProps: { radius: "sm", withArrow: true } },
-    Menu: { defaultProps: { radius: "md", shadow: "lg" } },
-    Notification: { defaultProps: { radius: "md" } },
-    SegmentedControl: { defaultProps: { radius: "md" } },
-    Alert: { defaultProps: { radius: "md", variant: "light" } },
+    Badge: { defaultProps: { radius: "xl" } },
+    Chip: { defaultProps: { radius: "xl" } },
+    Tooltip: { defaultProps: { radius: "md", withArrow: true } },
+    Menu: { defaultProps: { radius: "lg", shadow: "lg" } },
+    Notification: { defaultProps: { radius: "lg" } },
+    SegmentedControl: { defaultProps: { radius: "xl" } },
+    Alert: { defaultProps: { radius: "lg", variant: "light" } },
     Progress: { defaultProps: { radius: "xl" } },
-    Skeleton: { defaultProps: { radius: "sm" } },
+    Skeleton: { defaultProps: { radius: "md" } },
     Loader: { defaultProps: { type: "oval" } },
     Avatar: { defaultProps: { radius: "xl" } },
     Anchor: { defaultProps: { underline: "hover" } },

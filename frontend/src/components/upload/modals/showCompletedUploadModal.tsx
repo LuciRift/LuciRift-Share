@@ -47,7 +47,13 @@ const Body = ({ share }: { share: CompletedShare }) => {
         the heading give the flow a visible conclusion.
       */}
       <Center>
-        <ThemeIcon size={64} radius="xl" variant="light" color="green" aria-hidden="true">
+        <ThemeIcon
+          size={64}
+          radius="xl"
+          variant="light"
+          color="green"
+          aria-hidden="true"
+        >
           <TbCircleCheck size={34} />
         </ThemeIcon>
       </Center>
@@ -60,7 +66,9 @@ const Body = ({ share }: { share: CompletedShare }) => {
 
       <Group justify="center" gap="xs">
         <StatPill
-          icon={neverExpires ? <TbInfinity size={13} /> : <TbClockHour4 size={13} />}
+          icon={
+            neverExpires ? <TbInfinity size={13} /> : <TbClockHour4 size={13} />
+          }
           value={
             /* A zero unix timestamp is the backend's "never expires". */
             neverExpires

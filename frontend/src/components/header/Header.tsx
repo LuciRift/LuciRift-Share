@@ -118,46 +118,51 @@ const Header = () => {
 
   return (
     <Box component="header" className={classes.root} mb={40}>
-      <div
-        className={cx(classes.bar, { [classes.barScrolled]: scroll.y > 8 })}
-      >
-        <Container size="lg" className={classes.inner}>
-          <Link
-            href="/"
-            className={classes.brand}
-            aria-label={config.get("general.appName") || "Home"}
-          >
-            <Logo height={34} width={34} glow />
-            <Text className={cx(classes.brandName, "lr-brand-name")}>
-              {config.get("general.appName")}
-            </Text>
-          </Link>
+      <Container size="lg" px={0}>
+        <div
+          className={cx(classes.bar, { [classes.barScrolled]: scroll.y > 8 })}
+        >
+          {/* Decoration over the glass, under the controls. */}
+          <div className={classes.sheen} aria-hidden="true" />
 
-          <Group gap={4} className={classes.links}>
-            {items}
-          </Group>
+          <div className={classes.inner}>
+            <Link
+              href="/"
+              className={classes.brand}
+              aria-label={config.get("general.appName") || "Home"}
+            >
+              <Logo height={32} width={32} />
+              <Text className={cx(classes.brandName, "lr-brand-name")}>
+                {config.get("general.appName")}
+              </Text>
+            </Link>
 
-          <Burger
-            opened={opened}
-            onClick={() => toggleOpened.toggle()}
-            size="sm"
-            hiddenFrom="sm"
-            aria-label={t(opened ? "navbar.menu.close" : "navbar.menu.open")}
-          />
+            <Group gap={2} className={classes.links}>
+              {items}
+            </Group>
 
-          <Transition
-            transition="pop-top-right"
-            duration={200}
-            mounted={opened}
-          >
-            {(styles) => (
-              <Paper className={classes.dropdown} withBorder style={styles}>
-                <Stack gap={0}>{items}</Stack>
-              </Paper>
-            )}
-          </Transition>
-        </Container>
-      </div>
+            <Burger
+              opened={opened}
+              onClick={() => toggleOpened.toggle()}
+              size="sm"
+              hiddenFrom="sm"
+              aria-label={t(opened ? "navbar.menu.close" : "navbar.menu.open")}
+            />
+
+            <Transition
+              transition="pop-top-right"
+              duration={200}
+              mounted={opened}
+            >
+              {(styles) => (
+                <Paper className={classes.dropdown} style={styles}>
+                  <Stack gap={2}>{items}</Stack>
+                </Paper>
+              )}
+            </Transition>
+          </div>
+        </div>
+      </Container>
     </Box>
   );
 };

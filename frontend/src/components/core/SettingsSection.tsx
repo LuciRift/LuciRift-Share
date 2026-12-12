@@ -29,9 +29,7 @@ const SettingsSection = ({
     p="xl"
     radius="lg"
     style={
-      danger
-        ? { borderColor: "var(--mantine-color-red-filled)" }
-        : undefined
+      danger ? { borderColor: "var(--mantine-color-red-filled)" } : undefined
     }
   >
     <Group gap="md" align="flex-start" wrap="nowrap" mb="lg">

@@ -32,6 +32,8 @@ export default {
   "home.bullet.c.description":
     "Upload files as big as you want. Only your hard drive will be your limit.",
 
+  "home.section.features": "Why self-host",
+
   "home.button.start": "Get started",
   "home.button.source": "Source code",
   // END /

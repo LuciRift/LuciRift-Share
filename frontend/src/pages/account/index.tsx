@@ -150,317 +150,327 @@ const Account = () => {
         />
 
         <Stack gap="lg">
-        <SettingsSection
-          icon={<TbUser size={20} />}
-          title={
-            <Group gap="xs">
-              <FormattedMessage id="account.card.info.title" />
-              {user?.isLdap ? <Badge size="sm">LDAP</Badge> : null}
-            </Group>
-          }
-          description={<FormattedMessage id="account.card.info.description" />}
-        >
-          <form
-            onSubmit={accountForm.onSubmit((values) =>
-              userService
-                .updateCurrentUser({
-                  username: values.username,
-                  email: values.email,
-                })
-                .then(() => toast.success(t("account.notify.info.success")))
-                .catch(toast.axiosError),
-            )}
-          >
-            <Stack>
-              <TextInput
-                label={t("account.card.info.username")}
-                disabled={user?.isLdap}
-                {...accountForm.getInputProps("username")}
-              />
-              <TextInput
-                label={t("account.card.info.email")}
-                disabled={user?.isLdap}
-                {...accountForm.getInputProps("email")}
-              />
-              {!user?.isLdap && (
-                <Group justify="flex-end">
-                  <Button type="submit">
-                    <FormattedMessage id="common.button.save" />
-                  </Button>
-                </Group>
-              )}
-            </Stack>
-          </form>
-        </SettingsSection>
-
-        {user?.isLdap ? null : (
           <SettingsSection
-            icon={<TbKey size={20} />}
-            title={<FormattedMessage id="account.card.password.title" />}
+            icon={<TbUser size={20} />}
+            title={
+              <Group gap="xs">
+                <FormattedMessage id="account.card.info.title" />
+                {user?.isLdap ? <Badge size="sm">LDAP</Badge> : null}
+              </Group>
+            }
             description={
-              <FormattedMessage id="account.card.password.description" />
+              <FormattedMessage id="account.card.info.description" />
             }
           >
             <form
-              onSubmit={passwordForm.onSubmit((values) =>
-                authService
-                  .updatePassword(values.oldPassword, values.password)
-                  .then(async () => {
-                    refreshUser();
-                    toast.success(t("account.notify.password.success"));
-                    passwordForm.reset();
+              onSubmit={accountForm.onSubmit((values) =>
+                userService
+                  .updateCurrentUser({
+                    username: values.username,
+                    email: values.email,
                   })
+                  .then(() => toast.success(t("account.notify.info.success")))
                   .catch(toast.axiosError),
               )}
             >
               <Stack>
-                {user?.hasPassword ? (
-                  <PasswordInput
-                    label={t("account.card.password.old")}
-                    {...passwordForm.getInputProps("oldPassword")}
-                  />
-                ) : (
-                  <Text size="sm" c="dimmed">
-                    <FormattedMessage id="account.card.password.noPasswordSet" />
-                  </Text>
-                )}
-                <PasswordInput
-                  label={t("account.card.password.new")}
-                  {...passwordForm.getInputProps("password")}
+                <TextInput
+                  label={t("account.card.info.username")}
+                  disabled={user?.isLdap}
+                  {...accountForm.getInputProps("username")}
                 />
-                <Group justify="flex-end">
-                  <Button type="submit">
-                    <FormattedMessage id="common.button.save" />
-                  </Button>
-                </Group>
+                <TextInput
+                  label={t("account.card.info.email")}
+                  disabled={user?.isLdap}
+                  {...accountForm.getInputProps("email")}
+                />
+                {!user?.isLdap && (
+                  <Group justify="flex-end">
+                    <Button type="submit">
+                      <FormattedMessage id="common.button.save" />
+                    </Button>
+                  </Group>
+                )}
               </Stack>
             </form>
           </SettingsSection>
-        )}
 
-        {oauth.length > 0 && (
-          <SettingsSection
-            icon={<TbSocial size={20} />}
-            title={<FormattedMessage id="account.card.oauth.title" />}
-            description={<FormattedMessage id="account.card.oauth.description" />}
-          >
-            <Tabs defaultValue={oauth[0] || ""}>
-              <Tabs.List>
-                {oauth.map((provider) => (
-                  <Tabs.Tab
-                    value={provider}
-                    leftSection={getOAuthIcon(provider)}
-                    key={provider}
-                  >
-                    {t(`account.card.oauth.${provider}`)}
-                  </Tabs.Tab>
-                ))}
-              </Tabs.List>
-              {oauth.map((provider) => (
-                <Tabs.Panel value={provider} pt="xs" key={provider}>
-                  <Group justify="space-between">
-                    <Text>
-                      {oauthStatus?.[provider]
-                        ? oauthStatus[provider].providerUsername
-                        : t("account.card.oauth.unlinked")}
+          {user?.isLdap ? null : (
+            <SettingsSection
+              icon={<TbKey size={20} />}
+              title={<FormattedMessage id="account.card.password.title" />}
+              description={
+                <FormattedMessage id="account.card.password.description" />
+              }
+            >
+              <form
+                onSubmit={passwordForm.onSubmit((values) =>
+                  authService
+                    .updatePassword(values.oldPassword, values.password)
+                    .then(async () => {
+                      refreshUser();
+                      toast.success(t("account.notify.password.success"));
+                      passwordForm.reset();
+                    })
+                    .catch(toast.axiosError),
+                )}
+              >
+                <Stack>
+                  {user?.hasPassword ? (
+                    <PasswordInput
+                      label={t("account.card.password.old")}
+                      {...passwordForm.getInputProps("oldPassword")}
+                    />
+                  ) : (
+                    <Text size="sm" c="dimmed">
+                      <FormattedMessage id="account.card.password.noPasswordSet" />
                     </Text>
-                    {oauthStatus?.[provider] ? (
-                      <Button
-                        onClick={() => {
-                          modals.openConfirmModal({
-                            title: t("account.modal.unlink.title"),
-                            children: (
-                              <Text>
-                                {t("account.modal.unlink.description")}
-                              </Text>
-                            ),
-                            labels: {
-                              confirm: t("account.card.oauth.unlink"),
-                              cancel: t("common.button.cancel"),
-                            },
-                            confirmProps: { color: "red" },
-                            onConfirm: () => {
-                              unlinkOAuth(provider)
-                                .then(() => {
-                                  toast.success(
-                                    t("account.notify.oauth.unlinked.success"),
-                                  );
-                                  refreshOAuthStatus();
-                                })
-                                .catch(toast.axiosError);
-                            },
-                          });
-                        }}
-                      >
-                        {t("account.card.oauth.unlink")}
-                      </Button>
-                    ) : (
-                      <Button
-                        component="a"
-                        href={getOAuthUrl(window.location.origin, provider)}
-                      >
-                        {t("account.card.oauth.link")}
-                      </Button>
-                    )}
+                  )}
+                  <PasswordInput
+                    label={t("account.card.password.new")}
+                    {...passwordForm.getInputProps("password")}
+                  />
+                  <Group justify="flex-end">
+                    <Button type="submit">
+                      <FormattedMessage id="common.button.save" />
+                    </Button>
                   </Group>
-                </Tabs.Panel>
-              ))}
+                </Stack>
+              </form>
+            </SettingsSection>
+          )}
+
+          {oauth.length > 0 && (
+            <SettingsSection
+              icon={<TbSocial size={20} />}
+              title={<FormattedMessage id="account.card.oauth.title" />}
+              description={
+                <FormattedMessage id="account.card.oauth.description" />
+              }
+            >
+              <Tabs defaultValue={oauth[0] || ""}>
+                <Tabs.List>
+                  {oauth.map((provider) => (
+                    <Tabs.Tab
+                      value={provider}
+                      leftSection={getOAuthIcon(provider)}
+                      key={provider}
+                    >
+                      {t(`account.card.oauth.${provider}`)}
+                    </Tabs.Tab>
+                  ))}
+                </Tabs.List>
+                {oauth.map((provider) => (
+                  <Tabs.Panel value={provider} pt="xs" key={provider}>
+                    <Group justify="space-between">
+                      <Text>
+                        {oauthStatus?.[provider]
+                          ? oauthStatus[provider].providerUsername
+                          : t("account.card.oauth.unlinked")}
+                      </Text>
+                      {oauthStatus?.[provider] ? (
+                        <Button
+                          onClick={() => {
+                            modals.openConfirmModal({
+                              title: t("account.modal.unlink.title"),
+                              children: (
+                                <Text>
+                                  {t("account.modal.unlink.description")}
+                                </Text>
+                              ),
+                              labels: {
+                                confirm: t("account.card.oauth.unlink"),
+                                cancel: t("common.button.cancel"),
+                              },
+                              confirmProps: { color: "red" },
+                              onConfirm: () => {
+                                unlinkOAuth(provider)
+                                  .then(() => {
+                                    toast.success(
+                                      t(
+                                        "account.notify.oauth.unlinked.success",
+                                      ),
+                                    );
+                                    refreshOAuthStatus();
+                                  })
+                                  .catch(toast.axiosError);
+                              },
+                            });
+                          }}
+                        >
+                          {t("account.card.oauth.unlink")}
+                        </Button>
+                      ) : (
+                        <Button
+                          component="a"
+                          href={getOAuthUrl(window.location.origin, provider)}
+                        >
+                          {t("account.card.oauth.link")}
+                        </Button>
+                      )}
+                    </Group>
+                  </Tabs.Panel>
+                ))}
+              </Tabs>
+            </SettingsSection>
+          )}
+
+          <SettingsSection
+            icon={<TbShieldLock size={20} />}
+            title={<FormattedMessage id="account.card.security.title" />}
+            description={
+              <FormattedMessage id="account.card.security.description" />
+            }
+          >
+            <Tabs defaultValue="totp">
+              <Tabs.List>
+                <Tabs.Tab value="totp" leftSection={<TbAuth2Fa size={14} />}>
+                  TOTP
+                </Tabs.Tab>
+              </Tabs.List>
+
+              <Tabs.Panel value="totp" pt="xs">
+                {user?.totpVerified ? (
+                  <>
+                    <form
+                      onSubmit={disableTotpForm.onSubmit((values) => {
+                        authService
+                          .disableTOTP(values.code, values.password)
+                          .then(() => {
+                            toast.success(t("account.notify.totp.disable"));
+                            values.password = "";
+                            values.code = "";
+                            refreshUser();
+                          })
+                          .catch(toast.axiosError);
+                      })}
+                    >
+                      <Stack>
+                        <PasswordInput
+                          description={t(
+                            "account.card.security.totp.disable.description",
+                          )}
+                          label={t("account.card.password.title")}
+                          {...disableTotpForm.getInputProps("password")}
+                        />
+
+                        <TextInput
+                          variant="filled"
+                          label={t("account.modal.totp.code")}
+                          placeholder="******"
+                          {...disableTotpForm.getInputProps("code")}
+                        />
+
+                        <Group justify="flex-end">
+                          <Button color="red" type="submit">
+                            <FormattedMessage id="common.button.disable" />
+                          </Button>
+                        </Group>
+                      </Stack>
+                    </form>
+                  </>
+                ) : (
+                  <>
+                    <form
+                      onSubmit={enableTotpForm.onSubmit((values) => {
+                        authService
+                          .enableTOTP(values.password)
+                          .then((result) => {
+                            showEnableTotpModal(modals, refreshUser, {
+                              qrCode: result.qrCode,
+                              secret: result.totpSecret,
+                              password: values.password,
+                            });
+                            values.password = "";
+                          })
+                          .catch(toast.axiosError);
+                      })}
+                    >
+                      <Stack>
+                        <PasswordInput
+                          label={t("account.card.password.title")}
+                          description={t(
+                            "account.card.security.totp.enable.description",
+                          )}
+                          {...enableTotpForm.getInputProps("password")}
+                        />
+                        <Group justify="flex-end">
+                          <Button type="submit">
+                            <FormattedMessage id="account.card.security.totp.button.start" />
+                          </Button>
+                        </Group>
+                      </Stack>
+                    </form>
+                  </>
+                )}
+              </Tabs.Panel>
             </Tabs>
           </SettingsSection>
-        )}
 
-        <SettingsSection
-          icon={<TbShieldLock size={20} />}
-          title={<FormattedMessage id="account.card.security.title" />}
-          description={
-            <FormattedMessage id="account.card.security.description" />
-          }
-        >
-          <Tabs defaultValue="totp">
-            <Tabs.List>
-              <Tabs.Tab value="totp" leftSection={<TbAuth2Fa size={14} />}>
-                TOTP
-              </Tabs.Tab>
-            </Tabs.List>
+          <SettingsSection
+            icon={<TbLanguage size={20} />}
+            title={<FormattedMessage id="account.card.language.title" />}
+            description={
+              <FormattedMessage id="account.card.language.description" />
+            }
+          >
+            <LanguagePicker />
+          </SettingsSection>
 
-            <Tabs.Panel value="totp" pt="xs">
-              {user?.totpVerified ? (
-                <>
-                  <form
-                    onSubmit={disableTotpForm.onSubmit((values) => {
-                      authService
-                        .disableTOTP(values.code, values.password)
-                        .then(() => {
-                          toast.success(t("account.notify.totp.disable"));
-                          values.password = "";
-                          values.code = "";
-                          refreshUser();
-                        })
-                        .catch(toast.axiosError);
-                    })}
-                  >
-                    <Stack>
-                      <PasswordInput
-                        description={t(
-                          "account.card.security.totp.disable.description",
-                        )}
-                        label={t("account.card.password.title")}
-                        {...disableTotpForm.getInputProps("password")}
-                      />
+          <SettingsSection
+            icon={<TbPalette size={20} />}
+            title={<FormattedMessage id="account.card.color.title" />}
+            description={
+              <FormattedMessage id="account.card.color.description" />
+            }
+          >
+            <ThemeSwitcher />
+          </SettingsSection>
 
-                      <TextInput
-                        variant="filled"
-                        label={t("account.modal.totp.code")}
-                        placeholder="******"
-                        {...disableTotpForm.getInputProps("code")}
-                      />
-
-                      <Group justify="flex-end">
-                        <Button color="red" type="submit">
-                          <FormattedMessage id="common.button.disable" />
-                        </Button>
-                      </Group>
-                    </Stack>
-                  </form>
-                </>
-              ) : (
-                <>
-                  <form
-                    onSubmit={enableTotpForm.onSubmit((values) => {
-                      authService
-                        .enableTOTP(values.password)
-                        .then((result) => {
-                          showEnableTotpModal(modals, refreshUser, {
-                            qrCode: result.qrCode,
-                            secret: result.totpSecret,
-                            password: values.password,
-                          });
-                          values.password = "";
-                        })
-                        .catch(toast.axiosError);
-                    })}
-                  >
-                    <Stack>
-                      <PasswordInput
-                        label={t("account.card.password.title")}
-                        description={t(
-                          "account.card.security.totp.enable.description",
-                        )}
-                        {...enableTotpForm.getInputProps("password")}
-                      />
-                      <Group justify="flex-end">
-                        <Button type="submit">
-                          <FormattedMessage id="account.card.security.totp.button.start" />
-                        </Button>
-                      </Group>
-                    </Stack>
-                  </form>
-                </>
-              )}
-            </Tabs.Panel>
-          </Tabs>
-        </SettingsSection>
-
-        <SettingsSection
-          icon={<TbLanguage size={20} />}
-          title={<FormattedMessage id="account.card.language.title" />}
-          description={
-            <FormattedMessage id="account.card.language.description" />
-          }
-        >
-          <LanguagePicker />
-        </SettingsSection>
-
-        <SettingsSection
-          icon={<TbPalette size={20} />}
-          title={<FormattedMessage id="account.card.color.title" />}
-          description={<FormattedMessage id="account.card.color.description" />}
-        >
-          <ThemeSwitcher />
-        </SettingsSection>
-
-        {/*
+          {/*
           The delete control used to sit on its own 80px below the last card
           with no framing at all - the most destructive action on the page was
           also the least marked. It is now an explicit danger section.
         */}
-        <SettingsSection
-          danger
-          icon={<TbAlertTriangle size={20} />}
-          title={<FormattedMessage id="account.card.danger.title" />}
-          description={<FormattedMessage id="account.card.danger.description" />}
-        >
-          <Group justify="flex-end">
-            <Button
-              variant="light"
-              color="red"
-              onClick={() =>
-                modals.openConfirmModal({
-                  title: t("account.modal.delete.title"),
-                  children: (
-                    <Text size="sm">
-                      <FormattedMessage id="account.modal.delete.description" />
-                    </Text>
-                  ),
+          <SettingsSection
+            danger
+            icon={<TbAlertTriangle size={20} />}
+            title={<FormattedMessage id="account.card.danger.title" />}
+            description={
+              <FormattedMessage id="account.card.danger.description" />
+            }
+          >
+            <Group justify="flex-end">
+              <Button
+                variant="light"
+                color="red"
+                onClick={() =>
+                  modals.openConfirmModal({
+                    title: t("account.modal.delete.title"),
+                    children: (
+                      <Text size="sm">
+                        <FormattedMessage id="account.modal.delete.description" />
+                      </Text>
+                    ),
 
-                  labels: {
-                    confirm: t("common.button.delete"),
-                    cancel: t("common.button.cancel"),
-                  },
-                  confirmProps: { color: "red" },
-                  onConfirm: async () => {
-                    await userService
-                      .removeCurrentUser()
-                      .then(() => window.location.reload())
-                      .catch(toast.axiosError);
-                  },
-                })
-              }
-            >
-              <FormattedMessage id="account.button.delete" />
-            </Button>
-          </Group>
-        </SettingsSection>
+                    labels: {
+                      confirm: t("common.button.delete"),
+                      cancel: t("common.button.cancel"),
+                    },
+                    confirmProps: { color: "red" },
+                    onConfirm: async () => {
+                      await userService
+                        .removeCurrentUser()
+                        .then(() => window.location.reload())
+                        .catch(toast.axiosError);
+                    },
+                  })
+                }
+              >
+                <FormattedMessage id="account.button.delete" />
+              </Button>
+            </Group>
+          </SettingsSection>
         </Stack>
       </Container>
     </>

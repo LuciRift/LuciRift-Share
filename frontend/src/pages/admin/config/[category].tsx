@@ -166,90 +166,92 @@ export default function AppShellDemo() {
           />
         </AppShell.Navbar>
         <AppShell.Main>
-        <Container size="lg">
-          {!configVariables ? (
-            <CenterLoader />
-          ) : (
-            <>
-              <Stack>
-                {!isEditingAllowed() && (
-                  <Alert
-                    mb={"lg"}
-                    variant="light"
-                    color="primary"
-                    title={t("admin.config.config-file-warning.title")}
-                    icon={<TbInfoCircle />}
-                  >
-                    <FormattedMessage id="admin.config.config-file-warning.description" />
-                  </Alert>
-                )}
-                <Title mb="md" order={3}>
-                  {t("admin.config.category." + categoryId)}
-                </Title>
-                <GlassCard p="xl" radius="lg">
-                  {configVariables.map((configVariable) => (
-                    <div key={configVariable.key} className={classes.row}>
-                      <div style={{ minWidth: 0 }}>
-                        <Group gap="xs" wrap="nowrap">
-                          <Title order={6}>
+          <Container size="lg">
+            {!configVariables ? (
+              <CenterLoader />
+            ) : (
+              <>
+                <Stack>
+                  {!isEditingAllowed() && (
+                    <Alert
+                      mb={"lg"}
+                      variant="light"
+                      color="primary"
+                      title={t("admin.config.config-file-warning.title")}
+                      icon={<TbInfoCircle />}
+                    >
+                      <FormattedMessage id="admin.config.config-file-warning.description" />
+                    </Alert>
+                  )}
+                  <Title mb="md" order={3}>
+                    {t("admin.config.category." + categoryId)}
+                  </Title>
+                  <GlassCard p="xl">
+                    {configVariables.map((configVariable) => (
+                      <div key={configVariable.key} className={classes.row}>
+                        <div style={{ minWidth: 0 }}>
+                          <Group gap="xs" wrap="nowrap">
+                            <Title order={6}>
+                              <FormattedMessage
+                                id={`admin.config.${camelToKebab(
+                                  configVariable.key,
+                                )}`}
+                              />
+                            </Title>
+                            {configVariable.experimental && (
+                              <Badge color="yellow" size="sm" variant="light">
+                                Beta
+                              </Badge>
+                            )}
+                          </Group>
+
+                          <Text
+                            style={{ whiteSpace: "pre-line" }}
+                            c="dimmed"
+                            size="sm"
+                            mt={4}
+                          >
                             <FormattedMessage
                               id={`admin.config.${camelToKebab(
                                 configVariable.key,
-                              )}`}
+                              )}.description`}
+                              values={{ br: <br /> }}
                             />
-                          </Title>
-                          {configVariable.experimental && (
-                            <Badge color="yellow" size="sm" variant="light">
-                              Beta
-                            </Badge>
-                          )}
-                        </Group>
+                          </Text>
+                        </div>
 
-                        <Text
-                          style={{ whiteSpace: "pre-line" }}
-                          c="dimmed"
-                          size="sm"
-                          mt={4}
-                        >
-                          <FormattedMessage
-                            id={`admin.config.${camelToKebab(
-                              configVariable.key,
-                            )}.description`}
-                            values={{ br: <br /> }}
+                        <Box style={{ minWidth: 0 }}>
+                          <AdminConfigInput
+                            configVariable={configVariable}
+                            updateConfigVariable={updateConfigVariable}
                           />
-                        </Text>
+                        </Box>
                       </div>
+                    ))}
 
-                      <Box style={{ minWidth: 0 }}>
-                        <AdminConfigInput
-                          configVariable={configVariable}
-                          updateConfigVariable={updateConfigVariable}
-                        />
-                      </Box>
-                    </div>
-                  ))}
-
-                  {categoryId == "general" && (
-                    <div className={classes.row}>
-                      <LogoConfigInput logo={logo} setLogo={setLogo} />
-                    </div>
+                    {categoryId == "general" && (
+                      <div className={classes.row}>
+                        <LogoConfigInput logo={logo} setLogo={setLogo} />
+                      </div>
+                    )}
+                  </GlassCard>
+                </Stack>
+                <Group mt="lg" justify="flex-end">
+                  {categoryId == "smtp" && (
+                    <TestEmailButton
+                      configVariablesChanged={
+                        updatedConfigVariables.length != 0
+                      }
+                      saveConfigVariables={saveConfigVariables}
+                    />
                   )}
-                </GlassCard>
-              </Stack>
-              <Group mt="lg" justify="flex-end">
-                {categoryId == "smtp" && (
-                  <TestEmailButton
-                    configVariablesChanged={updatedConfigVariables.length != 0}
-                    saveConfigVariables={saveConfigVariables}
-                  />
-                )}
-                <Button onClick={saveConfigVariables}>
-                  <FormattedMessage id="common.button.save" />
-                </Button>
-              </Group>
-            </>
-          )}
-        </Container>
+                  <Button onClick={saveConfigVariables}>
+                    <FormattedMessage id="common.button.save" />
+                  </Button>
+                </Group>
+              </>
+            )}
+          </Container>
         </AppShell.Main>
       </AppShell>
     </>

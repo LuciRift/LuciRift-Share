@@ -155,7 +155,8 @@ const CreateUploadModalBody = ({
       .min(1),
   });
 
-  const [storedRecipients, setStoredRecipients] = useState<string[]>(pastRecipients);
+  const [storedRecipients, setStoredRecipients] =
+    useState<string[]>(pastRecipients);
 
   const form = useForm({
     initialValues: {
@@ -264,12 +265,7 @@ const CreateUploadModalBody = ({
             </Button>
           </Group>
 
-          <Text
-            truncate
-            fs="italic"
-            size="xs"
-            c="gray.6"
-          >
+          <Text truncate fs="italic" size="xs" c="gray.6">
             {`${config.get("general.appUrl")}/s/${form.values.link}`}
           </Text>
           {!options.isReverseShare && (
@@ -343,11 +339,7 @@ const CreateUploadModalBody = ({
                   {...form.getInputProps("never_expires")}
                 />
               )}
-              <Text
-                fs="italic"
-                size="xs"
-                c="gray.6"
-              >
+              <Text fs="italic" size="xs" c="gray.6">
                 {getExpirationPreview(
                   {
                     neverExpires: t("upload.modal.completed.never-expires"),

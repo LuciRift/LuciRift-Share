@@ -42,7 +42,7 @@ const ManageShareTable = ({
       labelText: t("account.shares.table.id"),
       primary: true,
       render: (share) => (
-        <Text size="sm" fw={600} className="lr-mono lr-break-token">
+        <Text size="sm" fw={600} className="lr-figure lr-break-token">
           {share.id}
         </Text>
       ),
@@ -73,7 +73,7 @@ const ManageShareTable = ({
       align: "right",
       nowrap: true,
       render: (share) => (
-        <Text size="sm" className="lr-mono">
+        <Text size="sm" className="lr-figure">
           {share.views}
         </Text>
       ),
@@ -85,7 +85,7 @@ const ManageShareTable = ({
       align: "right",
       nowrap: true,
       render: (share) => (
-        <Text size="sm" c="dimmed" className="lr-mono">
+        <Text size="sm" c="dimmed" className="lr-figure">
           {byteToHumanSizeString(share.size)}
         </Text>
       ),
@@ -127,12 +127,14 @@ const ManageShareTable = ({
         <>
           <Tooltip label={t("account.shares.table.copy", { share: share.id })}>
             <ActionIcon
-              color="lucirift"
-              variant="light"
+              variant="subtle"
+              color="gray"
               aria-label={t("account.shares.table.copy", { share: share.id })}
               onClick={() => {
                 if (window.isSecureContext) {
-                  clipboard.copy(`${config.get("general.appUrl")}/s/${share.id}`);
+                  clipboard.copy(
+                    `${config.get("general.appUrl")}/s/${share.id}`,
+                  );
                   toast.success(t("common.notify.copied-link"));
                 } else {
                   showShareLinkModal(modals, share.id);
@@ -143,10 +145,13 @@ const ManageShareTable = ({
             </ActionIcon>
           </Tooltip>
 
-          <Tooltip label={t("account.shares.table.delete", { share: share.id })}>
+          <Tooltip
+            label={t("account.shares.table.delete", { share: share.id })}
+          >
             <ActionIcon
-              variant="light"
-              color="red"
+              variant="subtle"
+              color="gray"
+              className="lr-action-danger"
               aria-label={t("account.shares.table.delete", { share: share.id })}
               onClick={() => deleteShare(share)}
             >

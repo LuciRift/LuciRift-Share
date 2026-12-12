@@ -117,13 +117,11 @@ const Body = ({
     }
 
     shareService
-      .createReverseShare(
-        {
-          ...values,
-          shareExpiration: values.expiration_num + values.expiration_unit,
-          maxShareSize: values.maxShareSize.toString(),
-        }
-      )
+      .createReverseShare({
+        ...values,
+        shareExpiration: values.expiration_num + values.expiration_unit,
+        maxShareSize: values.maxShareSize.toString(),
+      })
       .then(({ link }) => {
         modals.closeAll();
         showCompletedReverseShareModal(modals, link, getReverseShares);
@@ -198,12 +196,7 @@ const Body = ({
                 />
               </Grid.Col>
             </Grid>
-            <Text
-              mt="sm"
-              fs="italic"
-              size="xs"
-              c="gray.6"
-            >
+            <Text mt="sm" fs="italic" size="xs" c="gray.6">
               {getExpirationPreview(
                 {
                   expiresOn: t("account.reverseShare.expires-on"),

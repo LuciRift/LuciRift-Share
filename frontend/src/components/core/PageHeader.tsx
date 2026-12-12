@@ -1,6 +1,7 @@
 import { Box, Group, Stack, Text, Title } from "@mantine/core";
 import { createStyles } from "@mantine/emotion";
 import type { ReactNode } from "react";
+import Eyebrow from "./Eyebrow";
 
 const useStyles = createStyles((theme, _, u) => ({
   root: {
@@ -17,16 +18,6 @@ const useStyles = createStyles((theme, _, u) => ({
       flexDirection: "column",
       alignItems: "stretch",
     },
-  },
-
-  /** A short gradient rule under the title - the one piece of brand
-   *  decoration that repeats on every page and ties them together. */
-  accent: {
-    width: 44,
-    height: 3,
-    borderRadius: 999,
-    background: "var(--lr-gradient-brand)",
-    marginTop: theme.spacing.sm,
   },
 
   actions: {
@@ -55,12 +46,16 @@ const PageHeader = ({
   actions,
   order = 2,
   icon,
+  eyebrow,
 }: {
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   order?: 1 | 2 | 3 | 4;
   icon?: ReactNode;
+  /** The small label pill above the title. Decoration around a label, not a
+   *  heading - it never enters the document outline. */
+  eyebrow?: ReactNode;
 }) => {
   const { classes } = useStyles();
 
@@ -68,6 +63,11 @@ const PageHeader = ({
     <Box className={classes.root}>
       <div className={classes.row}>
         <Box style={{ minWidth: 0 }}>
+          {eyebrow && (
+            <Box mb="sm">
+              <Eyebrow>{eyebrow}</Eyebrow>
+            </Box>
+          )}
           <Group gap="sm" wrap="nowrap">
             {icon}
             <Title order={order}>{title}</Title>
@@ -77,7 +77,6 @@ const PageHeader = ({
               {description}
             </Text>
           )}
-          <div className={classes.accent} />
         </Box>
 
         {actions && (

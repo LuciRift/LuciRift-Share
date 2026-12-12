@@ -36,7 +36,9 @@ const Logo = ({
     style={{
       objectFit: "contain",
       borderRadius: Math.round(Math.min(height, width) * 0.22),
-      filter: glow ? "drop-shadow(0 4px 14px rgba(26, 102, 244, 0.35))" : undefined,
+      filter: glow
+        ? "drop-shadow(0 4px 14px rgba(71, 107, 171, 0.45))"
+        : undefined,
     }}
   />
 );

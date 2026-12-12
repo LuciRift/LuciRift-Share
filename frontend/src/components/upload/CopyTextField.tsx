@@ -49,11 +49,12 @@ function CopyTextField(props: { link: string }) {
             openDelay={200}
           >
             <ActionIcon
+              variant="subtle"
+              color="gray"
               component="a"
               href={props.link}
               target="_blank"
               rel="noopener noreferrer"
-              variant="subtle"
               size="md"
               aria-label={t("common.text.navigate-to-link")}
             >
@@ -69,8 +70,9 @@ function CopyTextField(props: { link: string }) {
               openDelay={200}
             >
               <ActionIcon
-                onClick={copyLink}
                 variant="subtle"
+                color="gray"
+                onClick={copyLink}
                 size="md"
                 aria-label={t("common.button.clickToCopy")}
               >
