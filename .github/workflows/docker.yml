@@ -249,14 +249,18 @@ jobs:
           retention-days: 1
 
       - name: Scan the built image
-        # A loaded image is scanned by its local tag; a pushed one has no local
-        # copy, so it is scanned by the digest the build just returned. Before
-        # pull requests published their images this step simply skipped on a
-        # push, which quietly dropped the scan from every build that mattered.
-        if: needs.plan.outputs.load == 'true' || needs.plan.outputs.push == 'true'
+        # Only when the image is in the local daemon; a pushed build leaves
+        # nothing behind to scan here, and that case is covered by security.yml,
+        # whose "Trivy (image)" job builds the image itself and uploads SARIF.
+        #
+        # Scanning the pushed digest instead does not work: each digest is one
+        # architecture, and Trivy resolves an index by looking for a
+        # linux/amd64 child - so on the arm64 runner it fails with "no child
+        # with platform linux/amd64".
+        if: needs.plan.outputs.load == 'true'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: ${{ needs.plan.outputs.load == 'true' && fromJSON(steps.meta.outputs.json).tags[0] || format('{0}@{1}', needs.plan.outputs.ref, steps.build.outputs.digest) }}
+          image-ref: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
           format: table
           severity: CRITICAL,HIGH
           ignore-unfixed: true
