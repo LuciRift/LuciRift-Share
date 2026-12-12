@@ -39,7 +39,7 @@ jobs:
 
           # An explicit opt-out, for a commit that changes nothing a user could
           # pull - a README fix, a workflow tweak.
-          if printf '%s' "$HEAD_MESSAGE" | grep -qF '[skip release]'; then
+          if grep -qF '[skip release]' <<< "$HEAD_MESSAGE"; then
             echo "::notice::[skip release] in the commit message; not releasing."
             echo "release=false" >> "$GITHUB_OUTPUT"
             exit 0
@@ -67,12 +67,14 @@ jobs:
           # bodies are included too - that is where the squashed subjects live.
           subjects="$(git log ${range:+$range} --pretty=format:'%s%n%b')"
 
-          if printf '%s' "$subjects" | grep -qE '^[a-z]+(\([^)]*\))?!:|BREAKING[ -]CHANGE'; then
-            part=major
-          elif printf '%s' "$subjects" | grep -qE '^feat(\([^)]*\))?:'; then
-            part=minor
+          if grep -qE '^[a-z]+(\([^)]*\))?!:|BREAKING[ -]CHANGE' <<< "$subjects"; then
+            # Quoted because `patch` is also a command, and shellcheck reads
+            # a bare `part=patch` as a missing $( ) around it (SC2209).
+            part="major"
+          elif grep -qE '^feat(\([^)]*\))?:' <<< "$subjects"; then
+            part="minor"
           else
-            part=patch
+            part="patch"
           fi
 
           IFS=. read -r major minor patch <<EOF
