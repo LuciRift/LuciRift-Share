@@ -1,0 +1,143 @@
+name: Release on merge
+
+# Every merge to main becomes a release: a version, a tag, a GitHub release and
+# a signed multi-architecture image. The alternative - releasing by hand - is
+# what left 1.16.0 sitting unreleased behind a dozen merged pull requests.
+on:
+  push:
+    branches: [main]
+
+# Releases are serialised. Two running at once would race for the next version
+# number and both compute the same one.
+concurrency:
+  group: release-on-merge
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      release: ${{ steps.next.outputs.release }}
+      tag: ${{ steps.next.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The bump is decided from the commits since the previous tag, so the
+          # tags and the history both have to be here.
+          fetch-depth: 0
+
+      - name: Work out the next version
+        id: next
+        env:
+          HEAD_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+
+          # An explicit opt-out, for a commit that changes nothing a user could
+          # pull - a README fix, a workflow tweak.
+          if grep -qF '[skip release]' <<< "$HEAD_MESSAGE"; then
+            echo "::notice::[skip release] in the commit message; not releasing."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Only vX.Y.Z is considered, so a stray tag cannot become the base
+          # version. sort -V orders them numerically: v1.9.0 before v1.10.0,
+          # which a lexical sort gets backwards.
+          previous="$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | sort -V | tail -1)"
+          if [ -z "$previous" ]; then
+            previous="v0.0.0"
+            range=""
+          else
+            range="${previous}..HEAD"
+          fi
+
+          if [ -n "$range" ] && [ -z "$(git log --oneline "$range")" ]; then
+            echo "::notice::No commits since ${previous}; not releasing."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Conventional Commits, read from the subject of each commit in the
+          # range. A merge commit's subject is "Merge pull request ...", so the
+          # bodies are included too - that is where the squashed subjects live.
+          subjects="$(git log ${range:+$range} --pretty=format:'%s%n%b')"
+
+          if grep -qE '^[a-z]+(\([^)]*\))?!:|BREAKING[ -]CHANGE' <<< "$subjects"; then
+            # Quoted because `patch` is also a command, and shellcheck reads
+            # a bare `part=patch` as a missing $( ) around it (SC2209).
+            part="major"
+          elif grep -qE '^feat(\([^)]*\))?:' <<< "$subjects"; then
+            part="minor"
+          else
+            part="patch"
+          fi
+
+          IFS=. read -r major minor patch <<EOF
+          ${previous#v}
+          EOF
+
+          case "$part" in
+            major) major=$((major + 1)); minor=0; patch=0 ;;
+            minor) minor=$((minor + 1)); patch=0 ;;
+            patch) patch=$((patch + 1)) ;;
+          esac
+
+          tag="v${major}.${minor}.${patch}"
+
+          # Belt and braces: never collide with a tag that already exists.
+          if git rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
+            echo "::error::${tag} already exists; refusing to move it."
+            exit 1
+          fi
+
+          echo "::notice::${previous} -> ${tag} (${part})"
+          echo "release=true" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+
+  # Nothing is tagged that would not have passed on main.
+  verify:
+    needs: version
+    if: needs.version.outputs.release == 'true'
+    uses: ./.github/workflows/ci.yml
+
+  tag:
+    needs: [version, verify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Tag the merge commit
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          # Only the tag is pushed. main is protected - 16 required checks with
+          # enforce_admins on - so a version-bump commit could not be pushed
+          # here even if we wanted one. The version the image reports comes
+          # from this tag instead, through the build's APP_VERSION argument.
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "$TAG"
+          git push origin "refs/tags/${TAG}"
+
+  # The tag above is pushed with GITHUB_TOKEN, and GitHub deliberately does not
+  # start a workflow from an event that token created - so release.yml's own
+  # tag-push trigger will not fire for it. Calling it is what actually releases.
+  release:
+    needs: [version, tag]
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.version.outputs.tag }}
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      attestations: write

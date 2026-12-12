@@ -21,8 +21,24 @@ on:
         type: boolean
         default: false
         required: false
-  # release.yml drives this after it has created the GitHub release.
+  # release.yml and release-on-merge.yml drive this after creating the release.
+  # The inputs mirror workflow_dispatch's, because a reusable workflow sees the
+  # CALLER's ref and event - so a caller triggered by anything other than a tag
+  # push has no other way to say "this is a release".
   workflow_call:
+    inputs:
+      tag:
+        description: "Version to publish, e.g. v1.16.0"
+        type: string
+        required: false
+      push_image:
+        type: boolean
+        default: true
+        required: false
+      multiarch:
+        type: boolean
+        default: false
+        required: false
 
 concurrency:
   group: docker-${{ github.ref }}
@@ -46,6 +62,7 @@ jobs:
       targets: ${{ steps.plan.outputs.targets }}
       raw_tag: ${{ steps.plan.outputs.raw_tag }}
       release_tag: ${{ steps.plan.outputs.release_tag }}
+      app_version: ${{ steps.plan.outputs.app_version }}
     steps:
       - name: Decide what this build produces
         id: plan
@@ -56,7 +73,12 @@ jobs:
           # as "push" and every release test below silently failed. The ref is
           # refs/tags/v* in all three release paths - tag push, release event,
           # and a workflow_call from either - so it is the signal to use.
-          IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
+          IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.tag != '' }}
+          # A pull request from a fork gets a read-only GITHUB_TOKEN, so a push
+          # would fail with 403 no matter what we ask for here.
+          IS_FORK: ${{ github.event.pull_request.head.repo.fork || false }}
+          IS_TAG_PUSH: ${{ startsWith(github.ref, 'refs/tags/v') }}
+          REF_NAME: ${{ github.ref_name }}
           PUSH_REQUESTED: ${{ inputs.push_image }}
           ARM_REQUESTED: ${{ inputs.multiarch }}
           TAG: ${{ inputs.tag }}
@@ -66,8 +88,13 @@ jobs:
           # directly.
           echo "ref=${REGISTRY}/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
 
+          # Every commit that can be pushed, is: a branch push, a release, a
+          # dispatch that asked for it, and a pull request from this repository.
+          # That last one is what makes a reviewer able to pull the image for
+          # the commit in front of them instead of building it themselves.
           if [ "$IS_RELEASE" = "true" ] \
             || [ "$EVENT" = "push" ] \
+            || { [ "$EVENT" = "pull_request" ] && [ "$IS_FORK" != "true" ]; } \
             || { [ "$EVENT" = "workflow_dispatch" ] && [ "$PUSH_REQUESTED" = "true" ]; }; then
             push=true
           else
@@ -110,6 +137,19 @@ jobs:
               echo "::notice::$TAG is not a vX.Y.Z version, so it is the only tag published."
             fi
           fi
+
+          # The version the admin dashboard reports, baked in by the build.
+          # Only a release has a version to state; anything else leaves it
+          # empty and the Dockerfile falls back to frontend/package.json.
+          if printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            app_version="$TAG"
+          elif [ "$IS_TAG_PUSH" = "true" ]; then
+            app_version="$REF_NAME"
+          else
+            app_version=""
+          fi
+          # Displayed as 1.17.0, not v1.17.0, matching what it showed before.
+          echo "app_version=${app_version#v}" >> "$GITHUB_OUTPUT"
 
   arch:
     name: image (${{ matrix.target.slug }})
@@ -169,6 +209,8 @@ jobs:
           context: .
           platforms: ${{ matrix.target.platform }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            APP_VERSION=${{ needs.plan.outputs.app_version }}
           # A published build is pushed by digest and left untagged; the merge
           # job gives one manifest list every tag, so a single reference covers
           # both architectures.
@@ -207,12 +249,14 @@ jobs:
           retention-days: 1
 
       - name: Scan the built image
-        # Only when the image is in the local daemon; a pushed build leaves
-        # nothing behind to scan here, and that case is covered by security.yml.
-        if: needs.plan.outputs.load == 'true'
+        # A loaded image is scanned by its local tag; a pushed one has no local
+        # copy, so it is scanned by the digest the build just returned. Before
+        # pull requests published their images this step simply skipped on a
+        # push, which quietly dropped the scan from every build that mattered.
+        if: needs.plan.outputs.load == 'true' || needs.plan.outputs.push == 'true'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
+          image-ref: ${{ needs.plan.outputs.load == 'true' && fromJSON(steps.meta.outputs.json).tags[0] || format('{0}@{1}', needs.plan.outputs.ref, steps.build.outputs.digest) }}
           format: table
           severity: CRITICAL,HIGH
           ignore-unfixed: true
@@ -261,6 +305,13 @@ jobs:
             # or a release would also be published as a dev- image.
             type=raw,value=dev-{{sha}},enable=${{ github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/') }}
             type=raw,value=${{ needs.plan.outputs.raw_tag }},enable=${{ needs.plan.outputs.raw_tag != '' }}
+            # Every commit gets an immutable tag of its own, so an image can be
+            # pulled for the exact revision under review rather than only for
+            # whatever a branch currently points at.
+            type=sha,prefix=sha-,format=short
+            # And the pull request gets a moving tag, which is the one a
+            # reviewer actually wants: it always resolves to that PR's head.
+            type=ref,event=pr
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4

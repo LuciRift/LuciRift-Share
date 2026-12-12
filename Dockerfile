@@ -18,6 +18,13 @@ RUN npm ci
 
 # Stage 2: Build frontend
 FROM base AS frontend-builder
+# The version the admin dashboard reports. next.config.js bakes it in at build
+# time, and it used to come from frontend/package.json - which meant an image
+# built from a release tag still reported whatever version happened to be
+# committed on main. The release workflow passes the tag instead; left unset,
+# package.json is still the fallback, so a local `docker build` is unchanged.
+ARG APP_VERSION=""
+ENV APP_VERSION=$APP_VERSION
 WORKDIR /opt/app
 COPY ./frontend .
 COPY --from=frontend-dependencies /opt/app/node_modules ./node_modules
